@@ -18,6 +18,7 @@ import {
   Timer,
   WifiOff,
   ArrowRight,
+  Route,
 } from "lucide-react";
 import { units, unitById, cards, unitName, questions } from "@/content";
 import {
@@ -30,14 +31,18 @@ import {
   useStudy,
 } from "@/src/context";
 import {
-  cairoDay,
   initial,
   parseStore,
   storageKey,
+  previousKey,
   submit,
   type Progress,
 } from "@/src/study";
-import { Home, Explorer } from "@/src/dashboard";
+import { Home, Explorer, Path } from "@/src/dashboard";
+import { Profile, MemberBar, LevelCard, Celebration } from "@/src/profile";
+import { FocusBar, FocusDialog, FocusShortcut, Quiet } from "@/src/focus";
+import { expire } from "@/src/pomodoro";
+import { reward, type Reward } from "@/src/rewards";
 import { Lesson, Bookmarks, Pack, Results, FinalNight } from "@/src/notes";
 import { Flashcards } from "@/src/flashcards";
 import { Labs } from "@/src/labs";
@@ -46,6 +51,7 @@ import { basePath, hasSlides } from "@/src/config";
 
 const pages: [string, string, Icon][] = [
   ["home", "Dashboard", LayoutGrid],
+  ["path", "Learning path", Route],
   ["lectures", "Lectures", BookOpen],
   ["flashcards", "Flashcards", SquareStack],
   ["practice", "Practice bank", NotebookPen],
@@ -61,7 +67,7 @@ function Navigation({ area }: { area: string }) {
     <nav aria-label="Study navigation">
       {pages.map(([key, label, Icon], i) => (
         <div key={key}>
-          {(i === 0 || i === 6) && (
+          {(i === 0 || key === "final") && (
             <div className="navtitle">{i === 0 ? "Study" : "Revision"}</div>
           )}
           <a
@@ -151,6 +157,8 @@ function Content({ route }: { route: string }) {
   const [area, arg, part] = route.split("/");
   const u = unitById(+arg);
   switch (area) {
+    case "path":
+      return <Path uid={+arg} />;
     case "lectures":
       return u ? (
         <Lesson u={u} index={u.topics[+part] ? +part : 0} />
@@ -158,16 +166,22 @@ function Content({ route }: { route: string }) {
         <Explorer />
       );
     case "flashcards":
-      return <Flashcards uid={+arg} difficult={part === "difficult"} />;
+      return (
+        <Flashcards
+          uid={+arg}
+          difficult={part === "difficult"}
+          mission={part === "daily"}
+        />
+      );
     case "practice":
     case "mock":
       return <Quiz mode={area} filter={arg} part={part} />;
     case "lab":
-      return <Labs unit={+arg} />;
+      return <Labs unit={+arg} solve={part === "solve"} />;
     case "bookmarks":
       return <Bookmarks />;
     case "pack":
-      return <Pack />;
+      return <Pack start={arg} />;
     case "final":
       return <FinalNight />;
     default:
@@ -189,11 +203,13 @@ export default function App() {
   const [sheet, show] = useState(""),
     [source, open] = useState<Page | null>(null);
   const [state, status] = useState<Offline>("pending"),
+    [award, celebrate] = useState<(Reward & { at: number }) | null>(null),
     [toast, say] = useState(""),
     [error, warn] = useState("");
   const live = useRef<Progress>(initial),
     mounted = useRef(false),
-    timeout = useRef(0);
+    timeout = useRef(0),
+    rewardTimer = useRef(0);
   const notice = useCallback((text: string) => {
     say(text);
     clearTimeout(timeout.current);
@@ -202,11 +218,19 @@ export default function App() {
   const update = useCallback(
     (fn: (v: Progress) => Progress, activity = false) => {
       if (!mounted.current) return;
-      let v = fn(live.current);
+      const v = fn(live.current);
       if (live.current === v) return;
       if (activity) {
-        const d = String(cairoDay(Date.now()));
-        if (!v.days.includes(d)) v = { ...v, days: [...v.days, d] };
+        const at = Date.now(),
+          event = reward(live.current, v, at);
+        if (event) {
+          clearTimeout(rewardTimer.current);
+          celebrate({ ...event, at });
+          rewardTimer.current = window.setTimeout(
+            () => celebrate(null),
+            event.big ? 3200 : 1800,
+          );
+        }
       }
       live.current = v;
       set(v);
@@ -242,6 +266,9 @@ export default function App() {
         Math.floor(old / 10000) === Math.floor(ms / 10000) ? old : ms,
       );
       const test = live.current.mock;
+      const timer = live.current.timer;
+      if (timer.status === "running" && timer.end <= ms)
+        update((p) => ({ ...p, timer: expire(p.timer, ms) }));
       if (
         test &&
         test.phase === "answer" &&
@@ -261,7 +288,9 @@ export default function App() {
     }
     function load() {
       try {
-        live.current = parseStore(localStorage.getItem(storageKey));
+        live.current = parseStore(
+          localStorage.getItem(storageKey) ?? localStorage.getItem(previousKey),
+        );
         set(live.current);
       } catch {
         warn(
@@ -288,7 +317,12 @@ export default function App() {
       if (e.data === "ready" || e.data === "core" || e.data === "error")
         status(e.data);
     }
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+    if (location.protocol === "file:") {
+      queueMicrotask(() => status("ready"));
+    } else if (
+      process.env.NODE_ENV === "production" &&
+      "serviceWorker" in navigator
+    ) {
       navigator.serviceWorker.addEventListener("message", message);
       navigator.serviceWorker
         .register(basePath + "/sw.js", { scope: basePath + "/" })
@@ -299,6 +333,8 @@ export default function App() {
     return () => {
       mounted.current = false;
       clearInterval(interval);
+      clearTimeout(timeout.current);
+      clearTimeout(rewardTimer.current);
       window.removeEventListener("hashchange", navigateHash);
       window.removeEventListener("keydown", key);
       window.removeEventListener("storage", sync);
@@ -308,7 +344,9 @@ export default function App() {
   }, [update, notice]);
   const [area, title] =
       pages.find((p) => p[0] === route.split("/")[0]) ?? pages[0],
-    dark = s.theme === "dark";
+    dark = s.theme === "dark",
+    minimal = s.timer.minimal && s.timer.status !== "idle",
+    quiet = minimal && (s.timer.quiet || s.timer.phase === "break");
   const toggle = () =>
     update((v) => ({ ...v, theme: v.theme === "dark" ? "light" : "dark" }));
   const prefs = (
@@ -318,8 +356,26 @@ export default function App() {
     </button>
   );
   return (
-    <Study.Provider value={{ s, now, update, go, notice, open }}>
-      <div className={"app " + s.theme}>
+    <Study.Provider
+      value={{
+        s,
+        now,
+        update,
+        go,
+        notice,
+        open,
+        focus: () => show("focus"),
+        profile: () => show("profile"),
+      }}
+    >
+      <div
+        className={
+          "app " +
+          s.theme +
+          (minimal ? " minimal" : "") +
+          (quiet ? " timer-only" : "")
+        }
+      >
         <a
           className="skip"
           href="#view"
@@ -333,10 +389,11 @@ export default function App() {
         <aside className="sidebar">
           <Action className="brand" to="home">
             <span />
-            ArchLab
+            ArchLab <b>2.0</b>
           </Action>
           <Navigation area={area} />
           <div className="sidefoot">
+            <LevelCard />
             {prefs}
             <div className="offline">
               {state === "ready" || state === "core" ? (
@@ -349,6 +406,7 @@ export default function App() {
           </div>
         </aside>
         <div className="workspace">
+          <FocusBar />
           <header>
             <div className="headerinner">
               <button
@@ -360,14 +418,17 @@ export default function App() {
               </button>
               <h1>{title}</h1>
               <button
-                aria-label="Search topics, questions... Ctrl K"
+                title="Search course"
+                aria-keyshortcuts="Control+k Meta+k"
                 className="search"
                 onClick={() => show("search")}
               >
                 <Search size={18} />
-                <span>Search topics, questions...</span>
-                <kbd>Ctrl K</kbd>
+                <span>Search course</span>
+                <kbd aria-hidden="true">Ctrl K</kbd>
               </button>
+              <FocusShortcut />
+              <MemberBar />
               <button
                 className="iconbtn theme"
                 onClick={toggle}
@@ -377,6 +438,7 @@ export default function App() {
               </button>
             </div>
           </header>
+          {quiet && <Quiet />}
           <main id="view" tabIndex={-1}>
             {error && <p role="alert">{error}</p>}
             {now ? (
@@ -393,13 +455,21 @@ export default function App() {
         {sheet === "menu" && (
           <Dialog style="drawer" name="ArchLab" close={() => show("")}>
             <Navigation area={area} />
+            <LevelCard />
             {prefs}
             <small>{offlineText[state]}</small>
           </Dialog>
         )}
         {sheet === "search" && <Finder close={() => show("")} />}
+        {sheet === "focus" && (
+          <FocusDialog close={() => show("")} home={area === "home"} />
+        )}
+        {sheet === "profile" && <Profile close={() => show("")} />}
         {sheet === "settings" && (
           <Dialog name="Study settings" close={() => show("")}>
+            <button className="textlink" onClick={() => show("profile")}>
+              Personalize profile <ArrowRight size={16} />
+            </button>
             <div className="row spread">
               <b>Appearance</b>
               <button className="secondary" onClick={toggle}>
@@ -466,6 +536,7 @@ export default function App() {
           </Dialog>
         )}
         {source && <Slide page={source} set={open} close={() => open(null)} />}
+        {award && !minimal && <Celebration key={award.at} event={award} />}
         {toast && (
           <div className="toast" role="status">
             {toast}

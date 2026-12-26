@@ -3,6 +3,7 @@ export const formats = [
   "True or false",
   "Short answer",
   "Comparison",
+  "Essay",
   "Diagram",
   "Calculation",
   "Trace",
@@ -18,6 +19,8 @@ export type Prompt = {
   options?: string[];
   diagram?: string[];
   aliases?: string[];
+  criteria?: string[];
+  contrast?: { pair: [string, string]; rows: [string, string, string][] };
 };
 export type Question = Prompt & { id: string; unit: number };
 export type Topic = [
@@ -78,7 +81,18 @@ export const compare = (
   text: string,
   answer: string,
   why: string,
-): Prompt => ({ p, text, answer, why, kind: "Comparison" });
+  contrast: NonNullable<Prompt["contrast"]>,
+): Prompt => ({
+  p,
+  text,
+  answer,
+  why,
+  kind: "Comparison",
+  contrast,
+  criteria: contrast.rows.map(
+    ([axis]) => "I compared both sides on " + axis.toLowerCase() + ".",
+  ),
+});
 export const calc = (
   p: Ref,
   text: string,

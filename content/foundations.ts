@@ -369,6 +369,21 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Distinguish architecture from organization with one example each.",
       "Architecture defines software-visible features such as registers. Organization implements them with hardware such as control circuitry.",
       "Use visibility to the programmer as the dividing line.",
+      {
+        pair: ["Architecture", "Organization"],
+        rows: [
+          [
+            "Visibility",
+            "Part of the interface a program uses",
+            "Internal to the implementation",
+          ],
+          [
+            "Example",
+            "Registers named by instructions",
+            "Control circuits that select those registers",
+          ],
+        ],
+      },
     ),
     mc(
       10,
@@ -462,6 +477,17 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Contrast the roles of a keyboard and a printer in the full system.",
       "A keyboard sends input into the system. A printer presents output from it.",
       "Follow the direction of information relative to the computer.",
+      {
+        pair: ["Keyboard", "Printer"],
+        rows: [
+          ["Role", "Input device", "Output device"],
+          [
+            "Information flow",
+            "Keystrokes enter the computer",
+            "Data leaves the computer for printing",
+          ],
+        ],
+      },
     ),
     short(
       "13-14",
@@ -501,6 +527,21 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Explain the difference between the datapath and control during addition.",
       "Control selects the operation and movement. The datapath supplies registers, buses and an ALU that performs the addition.",
       "Separate scheduling signals from the hardware moving and transforming bits.",
+      {
+        pair: ["Datapath", "Control"],
+        rows: [
+          [
+            "Function",
+            "Moves and transforms the operands",
+            "Directs the operation and data movement",
+          ],
+          [
+            "During ADD",
+            "Registers supply values and the ALU adds them",
+            "Signals select the source values, addition and destination",
+          ],
+        ],
+      },
     ),
     mc(
       "10-11",
@@ -528,6 +569,26 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Compare Harvard and von Neumann memory access and hardware cost.",
       "Harvard uses separate paths and can overlap accesses at higher complexity. Von Neumann shares one path and is simpler.",
       "Concurrency comes from independent access paths.",
+      {
+        pair: ["Harvard", "Von Neumann"],
+        rows: [
+          [
+            "Access paths",
+            "Separate instruction and data paths",
+            "One shared path in the lecture model",
+          ],
+          [
+            "Concurrent access",
+            "Instruction fetch can overlap a data transfer",
+            "Both requests compete for one path",
+          ],
+          [
+            "Hardware cost",
+            "Extra paths add complexity",
+            "Simpler shared hardware",
+          ],
+        ],
+      },
     ),
     mc(
       17,
@@ -616,6 +677,21 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "How do a multiprocessor system and a multicore chip differ physically?",
       "The former uses separate physical processors. The latter contains several cores on one chip.",
       "Either can exploit independent tasks.",
+      {
+        pair: ["Multiprocessor", "Multicore"],
+        rows: [
+          [
+            "Physical layout",
+            "Separate processor packages in this example",
+            "Several processor cores on one chip",
+          ],
+          [
+            "Parallel work",
+            "Independent tasks can run on different processors",
+            "Independent tasks can run on different cores",
+          ],
+        ],
+      },
     ),
     calc(
       "20-21",
@@ -709,6 +785,21 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Contrast static and dynamic branch prediction.",
       "Static uses a fixed rule such as always taken. Dynamic uses past branch behavior.",
       "The distinction is whether the predictor adapts to history.",
+      {
+        pair: ["Static prediction", "Dynamic prediction"],
+        rows: [
+          [
+            "Decision",
+            "Uses a fixed prediction rule",
+            "Uses recorded branch outcomes",
+          ],
+          [
+            "Past behavior",
+            "An always-taken rule stays the same",
+            "Future predictions can change as history changes",
+          ],
+        ],
+      },
     ),
     calc(
       28,
@@ -753,6 +844,21 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Contrast the PC and IR during instruction fetch.",
       "The PC supplies the next address. The IR receives the fetched instruction.",
       "One holds a location and the other holds instruction bits.",
+      {
+        pair: ["Program counter", "Instruction register"],
+        rows: [
+          [
+            "Contents",
+            "Address of the next instruction to fetch",
+            "Instruction bits returned by the fetch",
+          ],
+          [
+            "Use",
+            "Selects a location in instruction memory",
+            "Holds the instruction for decoding",
+          ],
+        ],
+      },
     ),
     diagram(
       9,
@@ -831,6 +937,26 @@ export const foundationQuestions: Record<number, ReturnType<typeof mc>[]> = {
       "Compare architectural and physical registers in terms of visibility and hardware cost.",
       "Architectural names are visible to software. The larger hidden physical pool supports renaming but consumes area and power.",
       "Additional storage and tracking logic buy more independent execution.",
+      {
+        pair: ["Architectural registers", "Physical registers"],
+        rows: [
+          [
+            "Visibility",
+            "Names specified by the ISA",
+            "Internal storage assigned by hardware",
+          ],
+          [
+            "Renaming",
+            "An instruction can reuse a name",
+            "A new result can use a new physical register",
+          ],
+          [
+            "Hardware cost",
+            "Visible names alone do not specify storage cost",
+            "Extra registers and mapping logic consume area and power",
+          ],
+        ],
+      },
     ),
     short(
       24,

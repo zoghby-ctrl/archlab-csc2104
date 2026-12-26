@@ -1,0 +1,319 @@
+.code-sheet .position-table th,
+.code-sheet .position-table td {
+  text-align: center;
+  padding-inline: 6px;
+}
+.code-sheet .position-table .changed-bit {
+  font-weight: 800;
+  text-decoration: underline;
+  background-color: var(--pale);
+}
+.paper .model-table table {
+  margin-block: 5px;
+}
+@media print {
+  .paper .fullkey.mcq-key li {
+    margin: 4pt 0;
+    line-height: 1.36;
+  }
+  .paper .model-table table {
+    table-layout: fixed;
+  }
+  .paper .model-table th:first-child {
+    width: 22%;
+  }
+  .paper .model-table td,
+  .paper .model-table th {
+    padding: 3pt 5pt;
+    font-size: 9.5pt;
+  }
+}
+@media screen {
+  .priority-tools .quick {
+    gap: 14px;
+  }
+  .dashboard .priority-tools .heading {
+    margin-bottom: 11px;
+  }
+  .drill-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 17px 16px;
+    transition:
+      box-shadow 0.2s,
+      transform 0.2s;
+  }
+  .drill-card .chev {
+    margin-left: auto;
+  }
+  .drill-card strong,
+  .drill-card small {
+    display: block;
+  }
+  .drill-card strong {
+    font-size: 15px;
+    letter-spacing: -0.025em;
+  }
+  .drill-card small {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .drill-card .tile {
+    width: 42px;
+    height: 42px;
+  }
+  .mode-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .mode-row button {
+    font-weight: 580;
+    font-size: 13px;
+    padding: 9px 15px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .mode-row button[aria-pressed="true"] {
+    background: var(--pale);
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+  .study-hint {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    background: var(--pale);
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+  .study-hint small {
+    color: var(--text);
+    flex: 1;
+    min-width: 180px;
+  }
+  .mark-list {
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 13px;
+    padding: 13px 16px;
+  }
+  .mark-list label {
+    display: flex;
+    gap: 10px;
+    font-size: 14px;
+    align-items: flex-start;
+    font-weight: 460;
+    padding: 5px 0;
+  }
+  .mark-list input[type="checkbox"] {
+    margin: 2px 0;
+    padding: 0;
+    flex: none;
+    width: 17px;
+    height: 17px;
+    min-height: 17px;
+  }
+  .mark-list legend {
+    font-size: 13px;
+    font-weight: 640;
+    color: var(--blue);
+    padding: 0 5px;
+  }
+  .model-table th,
+  .model-table td {
+    min-width: auto;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    vertical-align: top;
+    padding: 11px;
+  }
+  .model-table table {
+    table-layout: fixed;
+  }
+  .model-table th:first-child {
+    width: 26%;
+  }
+  .model-table {
+    background: var(--panel);
+    border-radius: 12px;
+  }
+  .explanation .model-text {
+    font-weight: 510;
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .student-response {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .runner textarea.essay-box {
+    min-height: 220px;
+    line-height: 1.7;
+  }
+  .hamming-work {
+    font-variant-numeric: tabular-nums;
+  }
+  .hamming-work h3 {
+    font-size: 19px;
+  }
+  .code-case {
+    font-family: ui-monospace, monospace;
+    font-size: clamp(19px, 5vw, 28px);
+    letter-spacing: 0.12em;
+    word-break: break-all;
+    color: var(--blue);
+  }
+  .word-entry {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .word-entry input {
+    font-variant-numeric: tabular-nums;
+  }
+  .word-entry label > span {
+    font-size: 12px;
+    font-weight: 530;
+    display: block;
+    margin-top: 4px;
+  }
+  .parity-grid {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto;
+    gap: 1px;
+    border: 1px solid var(--line);
+    background: var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .parity-grid span,
+  .parity-grid b {
+    padding: 10px 13px;
+    background: var(--panel);
+    font-size: 13px;
+  }
+  .parity-grid b {
+    background: var(--pale);
+  }
+  .step-code {
+    background: var(--hover);
+    border-radius: 14px;
+    padding: 15px;
+  }
+  @media (hover: hover) {
+    .drill-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 19px #29234b12;
+    }
+    .mode-row button:hover {
+      border-color: var(--blue);
+    }
+  }
+  @media (max-width: 1250px) {
+    .drill-card {
+      padding: 14px 13px;
+      gap: 9px;
+    }
+    .drill-card .chev {
+      display: none;
+    }
+    .drill-card strong {
+      font-size: 14px;
+    }
+    .priority-tools .quick {
+      gap: 11px;
+    }
+  }
+  @media (max-width: 850px) {
+    .drill-card .tile {
+      height: 35px;
+      width: 35px;
+      border-radius: 11px;
+    }
+    .drill-card {
+      padding: 13px 10px;
+    }
+    .drill-card strong {
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 745px) {
+    .priority-tools .quick {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dashboard .priority-tools .heading {
+      margin-bottom: 8px;
+    }
+    .priority-tools .quick {
+      gap: 9px;
+    }
+    .drill-card strong {
+      font-size: 13.5px;
+    }
+    .drill-card small {
+      font-size: 11.5px;
+      margin-top: 1px;
+    }
+    .drill-card {
+      border-radius: 14px;
+    }
+    .mode-row {
+      gap: 6px;
+    }
+    .mode-row button {
+      padding: 9px 12px;
+    }
+    .model-table td,
+    .model-table th {
+      padding: 7px 6px;
+      font-size: 12px;
+    }
+    .parity-grid span,
+    .parity-grid b {
+      padding: 6px 4px;
+      font-size: 12px;
+    }
+  }
+  @media (max-width: 520px) {
+    .word-entry {
+      grid-template-columns: 1fr;
+      gap: 13px;
+    }
+    .model-table table {
+      min-width: 0;
+    }
+    .model-table th:first-child {
+      width: 28%;
+    }
+    .study-hint {
+      gap: 6px;
+    }
+  }
+  @media (max-width: 380px) {
+    .drill-card {
+      padding: 12px 8px;
+      gap: 6px;
+    }
+    .drill-card .tile {
+      height: 30px;
+      width: 30px;
+    }
+    .drill-card .tile svg {
+      width: 17px;
+    }
+    .drill-card strong {
+      font-size: 12px;
+    }
+    .drill-card small {
+      font-size: 11px;
+    }
+  }
+}

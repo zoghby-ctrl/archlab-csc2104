@@ -93,7 +93,7 @@ async function verify() {
       [
         ...manifest.icons.map((icon) => new URL(icon.src, url).href),
         document.querySelector("link[rel=icon]").href,
-        ...[".brand span", ".chipart"].map(
+        ...[".brand span"].map(
           (selector) =>
             getComputedStyle(
               document.querySelector(selector),
@@ -114,6 +114,7 @@ async function verify() {
     };
   });
   assert.equal(site.scope, base);
+  assert.equal(await page.locator(".scene .byte").count(), 1);
   assert.equal(site.home, base);
   assert.equal(site.worker, base);
   assert.ok(site.images.every((src) => src.startsWith(base)));
@@ -318,7 +319,7 @@ async function verify() {
     printBackground: true,
   });
   await click(/^Full /);
-  assert.equal(await page.locator(".printq").count(), 173);
+  assert.equal(await page.locator(".printq").count(), 236);
   await page.pdf({
     path: "output/pdf/CSC2104-full.pdf",
     format: "A4",

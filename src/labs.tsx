@@ -1,4 +1,7 @@
+import { hamming, syndrome } from "@/content/hamming";
+export { hamming, syndrome } from "@/content/hamming";
 import { Cache, Registers } from "./more-labs";
+import { Worksheet } from "./worksheet";
 import { useState } from "react";
 import { ArrowRight, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Source, Heading, Flow, More } from "./context";
@@ -156,16 +159,6 @@ function Pipeline() {
     </>
   );
 }
-export function hamming(data: string) {
-  const bits = Array(13).fill(0) as number[];
-  const pos = [3, 5, 6, 7, 9, 10, 11, 12];
-  pos.forEach((p, i) => (bits[p] = Number(data[7 - i])));
-  const code = syndrome(bits);
-  for (const p of [1, 2, 4, 8]) bits[p] = code & p ? 1 : 0;
-  return bits;
-}
-export const syndrome = (bits: number[]) =>
-  bits.reduce((xor, v, i) => (v ? xor ^ i : xor), 0);
 function Hamming() {
   const [data, set] = useState("00111001"),
     [flip, toggle] = useState(0);
@@ -196,7 +189,7 @@ function Hamming() {
           </button>
         ))}
       </div>
-      <b>Encoded word · blue positions are checks</b>
+      <b>Encoded word · positions 1, 2, 4 and 8 hold checks</b>
       <div className="bits">
         {positions.map((p) => (
           <button
@@ -425,8 +418,15 @@ function Address() {
     </>
   );
 }
-export function Labs({ unit }: { unit: number }) {
+export function Labs({
+  unit,
+  solve = false,
+}: {
+  unit: number;
+  solve?: boolean;
+}) {
   const codes = [3, 4, 5, 7, 8, 10];
+  const [workbook, show] = useState(solve);
   const [tab, set] = useState(Math.max(0, codes.indexOf(unit)));
   const labs = [Pipeline, Registers, Address, Cache, Hamming, Transfer],
     Lab = labs[tab];
@@ -451,7 +451,17 @@ export function Labs({ unit }: { unit: number }) {
         ))}
       </div>
       <article className="panel pad stack runner">
-        <Lab />
+        {codes[tab] === 8 && (
+          <div className="tabs tight">
+            <button aria-pressed={!workbook} onClick={() => show(false)}>
+              Simulator
+            </button>
+            <button aria-pressed={workbook} onClick={() => show(true)}>
+              Worksheet
+            </button>
+          </div>
+        )}
+        {codes[tab] === 8 && workbook ? <Worksheet /> : <Lab />}
         <More to={"practice/unit/" + codes[tab]}>Practice this lecture</More>
       </article>
     </div>

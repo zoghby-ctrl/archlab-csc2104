@@ -14,6 +14,6 @@ const config: NextConfig = {
   env: { NEXT_PUBLIC_HAS_SLIDES: String(previews) },
   devIndicators: false,
   images: { unoptimized: true },
-  turbopack: { root: process.cwd() },
+  turbopack: { root: process.env.ARCHLAB_WORKSPACE || process.cwd() },
 };
 export default config;

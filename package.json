@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "build:preview": "node scripts/preview.mjs",
+    "preview:file": "node scripts/standalone.mjs",
+    "preview": "serve tmp/archlab-stage/out -l tcp://127.0.0.1:3204 --no-port-switching --no-clipboard",
     "build": "next build && node scripts/worker.mjs",
     "start": "serve out -l tcp://127.0.0.1:3104 --no-port-switching --no-clipboard",
     "lint": "eslint app src content tests scripts",
@@ -11,6 +14,8 @@
     "test": "tsx --test tests/*.test.ts",
     "syllabus": "tsx scripts/syllabus.ts",
     "test:browser": "node tests/browser.mjs",
+    "test:exam": "node tests/exam-browser.mjs",
+    "test:journey": "node tests/journey-browser.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
@@ -27,6 +32,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "playwright": "^1.66.1",

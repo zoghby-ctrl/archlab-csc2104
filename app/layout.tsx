@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./style.css";
+import "./journey.css";
+import "./drills.css";
 import type { CSSProperties, ReactNode } from "react";
 import { basePath } from "@/src/config";
 export const metadata: Metadata = {
@@ -12,12 +14,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f7f9fc",
+  themeColor: "#f7f8fc",
 };
 export default function Layout({ children }: { children: ReactNode }) {
   const assets = {
     "--brand-logo": "url(" + basePath + "/logo.svg)",
-    "--processor-art": "url(" + basePath + "/chip.webp)",
   } as CSSProperties;
   return (
     <html lang="en">

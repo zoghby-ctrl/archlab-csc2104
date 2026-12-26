@@ -35,6 +35,9 @@ import {
   More,
 } from "./context";
 import { toggled, metrics, priorities, locationFor } from "./study";
+import { studyTopic } from "./rewards";
+import { isHamming } from "@/content/priorities";
+import { ContrastTable, HammingSheet } from "./models";
 
 export function Comparison({ u }: { u: Unit }) {
   const [, head, ...rows] = u.table;
@@ -100,13 +103,14 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
     go("lectures/" + u.id + "/" + i);
   }
   function mark(next = false) {
-    update(
-      (v) => ({
-        ...v,
-        read: next && v.read.includes(t.id) ? v.read : toggled(v.read, t.id),
-      }),
-      true,
-    );
+    update((v) => {
+      const read =
+        next && v.read.includes(t.id) ? v.read : toggled(v.read, t.id);
+      const changed = { ...v, read };
+      return read.includes(t.id)
+        ? studyTopic(changed, t.id, Date.now())
+        : changed;
+    }, true);
     if (next) {
       if (index < list.length - 1) change(index + 1);
       else {
@@ -347,10 +351,10 @@ export function FinalNight() {
                       aria-pressed={active}
                       className="checkbutton"
                       onClick={() =>
-                        update(
-                          (v) => ({ ...v, checked: toggled(v.checked, id) }),
-                          true,
-                        )
+                        update((v) => ({
+                          ...v,
+                          checked: toggled(v.checked, id),
+                        }))
                       }
                     >
                       <CheckBox active={active} />
@@ -472,6 +476,10 @@ export function Bookmarks() {
     </>
   );
 }
+function printOptions(q: Question) {
+  const options = [...(q.options ?? [])];
+  return q.kind === "True or false" ? options : options.sort();
+}
 function PrintQuestion({ q }: { q: Question }) {
   return (
     <div className="printq">
@@ -479,26 +487,43 @@ function PrintQuestion({ q }: { q: Question }) {
       {q.diagram && <p>{q.diagram.join(" → ")}</p>}
       {q.options && (
         <p>
-          {(q.kind === "True or false" ? q.options : [...q.options].sort())
-            .map((x, i) => String.fromCharCode(65 + i) + ". " + x)
+          {printOptions(q)
+            .map((x, i) => String.fromCharCode(65 + i) + ".\u00a0" + x)
             .join("     ")}
         </p>
       )}
     </div>
   );
 }
-export function Pack() {
-  const [full, setFull] = useState(false);
-  const qs = full
-    ? questions
-    : units.flatMap((u) => {
-        const pool = questions.filter((q) => q.unit === u.id);
-        return [
-          pool.find((q) => q.kind === "Diagram")!,
-          pool.find((q) => q.kind === "Calculation" || q.kind === "Trace")!,
-          pool.find((q) => q.kind === "Comparison")!,
-        ];
-      });
+export function Pack({ start = "" }: { start?: string }) {
+  const [set, select] = useState(
+    ["full", "written", "hamming", "mcq"].includes(start) ? start : "core",
+  );
+  const full = set !== "core";
+  const written = questions.filter(
+    (q) => q.kind === "Comparison" || q.kind === "Essay",
+  );
+  const coding = questions.filter(isHamming);
+  const choices = questions.filter((q) => q.kind === "Multiple choice");
+  const qs =
+    set === "mcq"
+      ? choices
+      : set === "written"
+        ? written
+        : set === "hamming"
+          ? coding
+          : full
+            ? questions
+            : units.flatMap((u) => {
+                const pool = questions.filter((q) => q.unit === u.id);
+                return [
+                  pool.find((q) => q.kind === "Diagram")!,
+                  pool.find(
+                    (q) => q.kind === "Calculation" || q.kind === "Trace",
+                  )!,
+                  pool.find((q) => q.kind === "Comparison")!,
+                ];
+              });
   return (
     <>
       <div className="noprint">
@@ -512,48 +537,81 @@ export function Pack() {
           </button>
         </Heading>
         <div className="tabs">
-          <button aria-pressed={!full} onClick={() => setFull(false)}>
+          <button aria-pressed={!full} onClick={() => select("core")}>
             Core · 27 questions
           </button>
-          <button aria-pressed={full} onClick={() => setFull(true)}>
+          <button
+            aria-pressed={set === "written"}
+            onClick={() => select("written")}
+          >
+            Comparisons & essays · {written.length}
+          </button>
+          <button
+            aria-pressed={set === "hamming"}
+            onClick={() => select("hamming")}
+          >
+            Hamming · {coding.length}
+          </button>
+          <button aria-pressed={set === "mcq"} onClick={() => select("mcq")}>
+            MCQs · {choices.length}
+          </button>
+          <button aria-pressed={set === "full"} onClick={() => select("full")}>
             Full · {questions.length} questions
           </button>
         </div>
       </div>
       <div className="paper panel">
-        <h2>Computer Architecture</h2>
-        <p>ECU · CSC2104 · Revision notes and original practice exercises</p>
-        {units.map((u) => (
-          <section key={u.id}>
-            <h3>
-              {unitName(u.id)} · {u.title}
-            </h3>
-            {u.topics.map(([p, t, , a]) => (
-              <p key={t}>
-                <b>{t}. </b>
-                {a} <small>{citation(u.id, p)}</small>
-              </p>
-            ))}
-            <Comparison u={u} />
-            <small>{citation(u.id, u.table[0])}</small>
-            {u.rules.map(([p, text]) => (
-              <p key={text}>
-                <b>{text}</b> <small>{citation(u.id, p)}</small>
-              </p>
-            ))}
-            <p>
-              Study tip · {u.trap[1]} <small>{citation(u.id, u.trap[0])}</small>
-            </p>
-            <div className="pack-example">
+        <h2>
+          {set === "mcq"
+            ? "Multiple-choice practice"
+            : set === "written"
+              ? "Comparisons and essays"
+              : set === "hamming"
+                ? "Hamming code"
+                : "Computer Architecture"}
+        </h2>
+        <p>
+          ECU · CSC2104 ·{" "}
+          {set === "mcq"
+            ? "Choose one answer for each question. Check the key after finishing."
+            : "Revision notes and original practice exercises"}
+        </p>
+        {set === "mcq" ? null : set === "hamming" ? (
+          <HammingSheet />
+        ) : (
+          units.map((u) => (
+            <section key={u.id}>
+              <h3>
+                {unitName(u.id)} · {u.title}
+              </h3>
+              {u.topics.map(([p, t, , a]) => (
+                <p key={t}>
+                  <b>{t}. </b>
+                  {a} <small>{citation(u.id, p)}</small>
+                </p>
+              ))}
+              <Comparison u={u} />
+              <small>{citation(u.id, u.table[0])}</small>
+              {u.rules.map(([p, text]) => (
+                <p key={text}>
+                  <b>{text}</b> <small>{citation(u.id, p)}</small>
+                </p>
+              ))}
               <p>
-                <b>Worked application · {u.example[1]}</b>{" "}
-                <small>{citation(u.id, u.example[0])}</small>
+                Study tip · {u.trap[1]}{" "}
+                <small>{citation(u.id, u.trap[0])}</small>
               </p>
-              <p>{u.example.slice(2).join(" ")}</p>
-            </div>
-          </section>
-        ))}
-        <h2 className="pagebreak">Practice questions</h2>
+              <div className="pack-example">
+                <p>
+                  <b>Worked application · {u.example[1]}</b>{" "}
+                  <small>{citation(u.id, u.example[0])}</small>
+                </p>
+                <p>{u.example.slice(2).join(" ")}</p>
+              </div>
+            </section>
+          ))
+        )}
+        <h2 className={set === "mcq" ? "" : "pagebreak"}>Practice questions</h2>
         <ol className={full ? "fullquestions" : "corequestions"}>
           {qs.map((q) => (
             <li key={q.id}>
@@ -562,11 +620,43 @@ export function Pack() {
           ))}
         </ol>
         <h2 className="pagebreak">Answer key</h2>
-        <ol className={full ? "fullkey" : "corekey"}>
+        <ol
+          className={
+            set === "mcq" ? "fullkey mcq-key" : full ? "fullkey" : "corekey"
+          }
+        >
           {qs.map((q) => (
             <li key={q.id}>
-              <b>{q.answer}</b>
-              {q.answer.endsWith(".") ? " " : " · "}
+              {q.contrast && (set === "written" || set === "hamming") ? (
+                <>
+                  <b>{q.contrast.pair.join(" and ")}</b>
+                  <ContrastTable model={q.contrast} />
+                </>
+              ) : q.kind === "Essay" ? (
+                <>
+                  <span>{q.answer} </span>
+                  {set === "written" && (
+                    <p>
+                      <b>Check your response</b> · {q.criteria?.join(" · ")}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <b>
+                    {q.options && (
+                      <span className="option-key">
+                        {String.fromCharCode(
+                          65 + printOptions(q).indexOf(q.answer),
+                        )}
+                        .{" "}
+                      </span>
+                    )}
+                    {q.answer}
+                  </b>
+                  {q.answer.endsWith(".") ? " " : " · "}
+                </>
+              )}
               {q.why} <small>{citation(q.unit, q.p)}</small>
             </li>
           ))}

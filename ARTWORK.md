@@ -1,6 +1,8 @@
 # ArchLab illustration
 
-The built-in ImageGen tool created the processor artwork. The optimized web asset is [public/chip.webp](public/chip.webp). The interface, logo, flow diagrams and lab components use local assets and code.
+The 2.0 preview uses an original SVG character named Byte with several expressions, an orbit scene and reward icons. See [the character](src/byte.tsx), [study icons](src/icons.tsx) and [logo](public/logo.svg). Their motion respects the reduced-motion preference.
+
+The built-in ImageGen tool created the processor artwork for version 1. The optimized web asset is [public/chip.webp](public/chip.webp). The interface, logo, flow diagrams and lab components use local assets and code.
 
 ## Generation prompt
 

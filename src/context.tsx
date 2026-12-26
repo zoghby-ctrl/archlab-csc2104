@@ -13,6 +13,8 @@ import { toggled, type Progress } from "./study";
 import { hasSlides } from "./config";
 export type Page = { unit: number; n: number };
 export type Context = {
+  focus: () => void;
+  profile: () => void;
   s: Progress;
   now: number;
   update: (fn: (prev: Progress) => Progress, activity?: boolean) => void;

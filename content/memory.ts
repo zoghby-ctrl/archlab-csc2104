@@ -243,6 +243,21 @@ export const memoryQuestions = {
       "Contrast direct disk access with random access in the lecture model.",
       "Direct access goes near a block then locates it, so time varies. Random access selects a location independently of prior accesses with uniform time.",
       "The key distinction is the final positioning step.",
+      {
+        pair: ["Direct access", "Random access"],
+        rows: [
+          [
+            "Location",
+            "Move near the block, then find it",
+            "Select the addressed location directly",
+          ],
+          [
+            "Access time",
+            "Varies with position and prior access",
+            "Uniform in the lecture model",
+          ],
+        ],
+      },
     ),
     mc(
       14,
@@ -318,6 +333,22 @@ export const memoryQuestions = {
       "Compare logical and physical caches and give one complication of the logical design.",
       "Logical caches look up virtual addresses before translation. Physical caches use translated addresses. Identical virtual addresses in different processes may need identifiers or flushing.",
       "A fast early lookup must still select the correct address space.",
+      {
+        pair: ["Logical cache", "Physical cache"],
+        rows: [
+          ["Lookup key", "Virtual address", "Physical address"],
+          [
+            "Timing",
+            "Lookup can precede translation",
+            "Lookup uses the translated address",
+          ],
+          [
+            "Address spaces",
+            "Reused virtual addresses can require identifiers or flushing",
+            "Translation distinguishes different physical locations",
+          ],
+        ],
+      },
     ),
   ],
   8: [
@@ -351,6 +382,22 @@ export const memoryQuestions = {
       "Compare SRAM and DRAM by mechanism, density and typical use.",
       "SRAM uses flip-flop logic and is fast but less dense, suitable for cache. DRAM stores charge, needs refresh and offers dense main memory.",
       "Their mechanisms explain the speed and cost trade-off.",
+      {
+        pair: ["SRAM", "DRAM"],
+        rows: [
+          ["Storage", "Powered flip-flop logic", "Charge in a capacitor"],
+          [
+            "Refresh",
+            "No periodic refresh while powered",
+            "Requires periodic refresh",
+          ],
+          [
+            "Density and use",
+            "Less dense and fast, suited to cache",
+            "More dense, suited to main memory",
+          ],
+        ],
+      },
     ),
     mc(
       "13-15",

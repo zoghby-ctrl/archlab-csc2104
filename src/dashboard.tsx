@@ -1,12 +1,15 @@
 import {
   ArrowRight,
+  Columns2,
+  Binary,
+  PenLine,
+  ListChecks,
   ArrowUpRight,
-  BookOpen,
   CalendarDays,
-  CheckCheck,
+  Check,
+  CheckCircle2,
   ChevronRight,
   Cpu,
-  Flame,
   GraduationCap,
   Layers,
   MemoryStick,
@@ -20,12 +23,23 @@ import {
   SquareStack,
   Timer,
   Workflow,
-  Zap,
   Target,
-  MoonStar,
+  Headphones,
+  Info,
+  Trophy,
+  BookOpen,
 } from "lucide-react";
-import { cards, cardById, questions, units, unitName } from "@/content";
-import { metrics, daysLeft, priorities, streak, locationFor } from "./study";
+import { useState, useRef, useEffect } from "react";
+import { cards, questions, units, unitName } from "@/content";
+import {
+  metrics,
+  daysLeft,
+  priorities,
+  locationFor,
+  nextRoute,
+  nextTopic,
+  type Progress,
+} from "./study";
 import {
   useStudy,
   Tile,
@@ -33,9 +47,15 @@ import {
   Heading,
   More,
   ProgressBar,
+  Dialog,
   type Icon,
 } from "./context";
-
+import { greeting } from "./calendar";
+import { Byte, Sky } from "./byte";
+import { MissionIcon, Bolt } from "./icons";
+import { missions, completed, today, trend, rank, badges } from "./rewards";
+import { BadgeGrid } from "./profile";
+import { includesQuestion, prioritiesForExam } from "@/content/priorities";
 export const unitIcons: Icon[] = [
   PanelTop,
   Cpu,
@@ -102,46 +122,333 @@ export function Explorer() {
     </>
   );
 }
-function Ring({ percent }: { percent: number }) {
+
+const shortNames = [
+  "Basics",
+  "CPU",
+  "Pipelines",
+  "Registers",
+  "ISA",
+  "Cache",
+  "Memory",
+  "I/O",
+  "Parallel",
+];
+const leftText = (left: number) =>
+  left < 0
+    ? "Exam date passed"
+    : left === 0
+      ? "Today"
+      : left === 1
+        ? "1 day left"
+        : left + " days left";
+function coaching(s: Progress, now: number) {
+  const m = metrics(s);
+  if (s.mock && s.mock.phase !== "done")
+    return "Your mock exam is still open. Pick up where you left off.";
+  if (s.practice?.phase === "answer")
+    return (
+      "Your practice set is saved. Continue at question " +
+      (s.practice.index + 1) +
+      " of " +
+      s.practice.ids.length +
+      "."
+    );
+  if (completed(today(s.journey, now)) === 3)
+    return "Daily missions complete. Take a breather or try a quick mock.";
+  const improved = trend(s);
+  if (improved) return improved;
+  if (m.missed > 0)
+    return m.missed === 1
+      ? "One missed question. Let’s give it another try."
+      : m.missed + " questions to revisit. Try the first one now.";
+  if (m.hard > 0) return "Those tricky flashcards are ready for another look.";
+  if (m.read === m.total) return "All topics read. Ready to test your recall?";
+  if (s.last || m.read) return "Up next · " + nextTopic(s).title;
+  if (m.tried) return m.right + " correct so far. Ready to keep going?";
+  return "I’m Byte. Let’s try a comparison, then tackle Hamming code.";
+}
+
+function Welcome() {
+  const { s, now, focus } = useStudy(),
+    m = metrics(s);
+  const exam = s.mock && s.mock.phase !== "done";
+  const all = completed(today(s.journey, now)) === 3;
+  const [to, cta] = exam
+    ? ["mock", "Resume exam"]
+    : s.practice?.phase === "answer"
+      ? ["practice", "Resume practice"]
+      : all
+        ? ["mock/quick", "Quick challenge"]
+        : m.missed
+          ? ["practice/missed", "Retry mistakes"]
+          : m.hard
+            ? ["flashcards/0/difficult", "Review cards"]
+            : m.read === m.total
+              ? ["final", "Review course"]
+              : [
+                  s.last || m.read ? nextRoute(s) : "practice/compare",
+                  s.last || m.read ? "Continue studying" : "Start studying",
+                ];
   return (
-    <div className="ring">
-      <svg viewBox="0 0 92 92" aria-hidden="true">
-        <circle cx="46" cy="46" r="40" />
-        <circle
-          cx="46"
-          cy="46"
-          r="40"
-          pathLength="100"
-          strokeDasharray={percent + " 100"}
-          strokeLinecap={percent ? "round" : "butt"}
-        />
+    <section className="welcome">
+      <div className="scene" aria-hidden="true">
+        <Sky />
+        <div className="pilot">
+          <Byte mood={all ? "joy" : m.missed ? "kind" : "wave"} />
+        </div>
+      </div>
+      <div className="welcome-copy">
+        <div className="subject">
+          <GraduationCap size={18} /> CSC2104 <i /> Computer Architecture
+        </div>
+        <h2 className={s.name.length > 10 ? "longname" : ""}>
+          {greeting(now, s.name.length > 10 ? s.name.split(/\s+/)[0] : s.name)}
+        </h2>
+        <p>{coaching(s, now)}</p>
+        <div className="hero-actions">
+          <Action to={to}>
+            {cta}
+            <ArrowRight size={18} />
+          </Action>
+          <button className="secondary" onClick={focus}>
+            <Headphones size={17} />
+            Focus mode
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Missions() {
+  const { s, now } = useStudy();
+  const counts = today(s.journey, now),
+    done = completed(counts);
+  const destinations = [
+    nextRoute(s),
+    "flashcards/0/daily",
+    s.practice?.phase === "answer" ? "practice" : "practice/daily",
+  ];
+  return (
+    <section className="panel mission-board">
+      <div className="board-title">
+        <h2>Today’s missions</h2>
+        <span className={"countcap" + (done === 3 ? " complete" : "")}>
+          {done === 3 ? <Check size={15} /> : null}
+          {done} / 3 done
+        </span>
+      </div>
+      <div className="goals">
+        {missions.map(({ key, title, target, bonus }, i) => {
+          const current = Math.min(counts[key].length, target),
+            complete = current === target;
+          return (
+            <Action
+              key={key}
+              className={"goal " + (complete ? "goal-done" : "")}
+              to={
+                complete
+                  ? [nextRoute(s), "flashcards", "practice"][i]
+                  : destinations[i]
+              }
+            >
+              <MissionIcon index={i} />
+              <span className="goal-content">
+                <strong>{title}</strong>
+                <span className="goal-progress">
+                  <span className="meter">
+                    <i style={{ width: (current / target) * 100 + "%" }} />
+                  </span>
+                  <small>
+                    {current} / {target}
+                  </small>
+                </span>
+              </span>
+              <span className="bounty">
+                {complete ? <CheckCircle2 size={16} /> : <Bolt />}
+                {complete ? "Earned" : "+" + bonus + " XP"}
+              </span>
+              <ChevronRight className="chev" size={17} />
+            </Action>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Gauge({ percent }: { percent: number }) {
+  const angle = -100 + percent * 2;
+  return (
+    <div
+      className="gauge"
+      role="img"
+      aria-label={"Exam readiness " + percent + "%"}
+    >
+      <svg viewBox="0 0 240 152" fill="none" aria-hidden="true">
+        {Array.from({ length: 51 }, (_, i) => {
+          const active = i * 2 <= percent && percent > 0;
+          return (
+            <path
+              key={i}
+              d="M120 12V27"
+              strokeLinecap="round"
+              strokeWidth={i % 5 === 0 ? 5 : 4}
+              transform={"rotate(" + (i * 4 - 100) + " 120 114)"}
+              stroke={
+                active
+                  ? i < 20
+                    ? "#8054fa"
+                    : i < 36
+                      ? "#4b8aec"
+                      : "#109f93"
+                  : "currentColor"
+              }
+            />
+          );
+        })}
+        <g transform={"rotate(" + angle + " 120 114)"}>
+          <circle
+            cx="120"
+            cy="20"
+            r="9"
+            fill="#7351f6"
+            stroke="white"
+            strokeWidth="3"
+          />
+        </g>
       </svg>
-      <b>{percent}%</b>
+      <div>
+        <strong>
+          {percent}
+          <span>%</span>
+        </strong>
+        <small>Overall mastery</small>
+      </div>
     </div>
   );
 }
-export function Home() {
+function Readiness() {
+  const { s, now } = useStudy(),
+    m = metrics(s);
+  const [info, show] = useState(false);
+  return (
+    <section className="panel readiness">
+      <div className="board-title">
+        <h2>Exam readiness</h2>
+        <button
+          className="iconbtn"
+          aria-label="How readiness works"
+          onClick={() => show(true)}
+        >
+          <Info size={18} />
+        </button>
+      </div>
+      <Gauge percent={m.mastery} />
+      <div className="read-numbers">
+        <div>
+          <strong>
+            {m.read} <span>/ {cards.length}</span>
+          </strong>
+          <small>Topics read</small>
+        </div>
+        <div>
+          <strong>
+            {m.right} <span>/ {questions.length}</span>
+          </strong>
+          <small>Questions correct</small>
+        </div>
+      </div>
+      <div className="exam-strip">
+        <CalendarDays size={16} />
+        <span>Dec 28, 2026</span>
+        <b>{leftText(daysLeft(now))}</b>
+      </div>
+      {info && (
+        <Dialog name="Exam readiness" close={() => show(false)}>
+          <p>
+            You’ve answered{" "}
+            <b>
+              {m.right} of {questions.length}
+            </b>{" "}
+            questions correctly on your latest marked attempts. That’s{" "}
+            {m.mastery}% of the full practice bank.
+          </p>
+          <p>
+            {m.tried
+              ? m.tried +
+                " tried · " +
+                m.missed +
+                " to revisit · " +
+                (questions.length - m.tried) +
+                " untried."
+              : "Try a question to start measuring your recall."}{" "}
+            Self-marked work counts. XP and time spent studying have no effect
+            on this measure.
+          </p>
+          <p>
+            This tracks your coverage of the practice bank. Your actual exam may
+            cover different material.
+          </p>
+          <Action to="path">
+            See lecture progress <ArrowRight size={16} />
+          </Action>
+        </Dialog>
+      )}
+    </section>
+  );
+}
+
+function WeakAreas() {
   const { s, now } = useStudy();
-  const m = metrics(s);
-  const left = daysLeft(now);
-  const last = cardById(s.last);
-  const next =
-    last && !s.read.includes(last.id)
-      ? last
-      : (cards.find((c) => c.unit === last?.unit && !s.read.includes(c.id)) ??
-        cards.find((c) => !s.read.includes(c.id)));
-  const days = streak(s.days, now);
+  const priority = priorities(s, now).filter(
+    (u) => u.hard || u.missed || u.due,
+  );
+  if (!priority.length) return null;
+  return (
+    <section className="panel weak-box">
+      <div className="board-title">
+        <h2>
+          {priority.some((p) => p.missed || p.hard)
+            ? "Weak areas"
+            : "Due for review"}
+        </h2>
+        <Target size={21} />
+      </div>
+      {priority.slice(0, 3).map((p) => (
+        <Action
+          key={p.u.id}
+          to={
+            p.missed
+              ? "practice/missed/" + p.u.id
+              : "flashcards/" + p.u.id + (p.hard ? "/difficult" : "")
+          }
+          className="weak-item"
+        >
+          <span>
+            {unitName(p.u.id)} · {p.u.title}
+          </span>
+          <b>{p.reason}</b>
+          <ChevronRight size={17} />
+        </Action>
+      ))}
+    </section>
+  );
+}
+
+function QuickStudy() {
+  const { s, now } = useStudy();
   const due = cards.filter(
     (c) => !s.reviews[c.id] || s.reviews[c.id].due <= now,
   ).length;
-  const priority = priorities(s, now)[0];
   const tools: [string, Icon, string, string, string][] = [
     [
       "flashcards",
       SquareStack,
       "violet",
       "Flashcards",
-      due ? due + " cards ready" : "All caught up",
+      due ? due + " ready" : "All caught up",
     ],
     [
       "practice",
@@ -151,143 +458,281 @@ export function Home() {
       questions.length + " questions",
     ],
     [
-      "mock",
+      "mock/quick",
       Timer,
       "amber",
-      "Mock exams",
-      s.mock && s.mock.phase !== "done" ? "Resume exam" : "Timed or untimed",
+      "Quick challenge",
+      s.mock && s.mock.phase !== "done" ? "Resume mock" : "5 min · 5 questions",
     ],
-    ["lab", MonitorCog, "blue", "Visual lab", "Interactive diagrams"],
+    ["lab", MonitorCog, "blue", "Visual lab", "6 simulations"],
   ];
-  const hasIssue = priority.missed || priority.hard;
+  return (
+    <section>
+      <Heading title="Quick study" />
+      <div className="quick">
+        {tools.map(([path, Icon, tone, label, desc]) => (
+          <Action key={path} to={path} className="panel quickcard">
+            <Tile icon={Icon} tone={tone} />
+            <ArrowUpRight size={18} className="chev" />
+            <strong>{label}</strong>
+            <small>{desc}</small>
+          </Action>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Steps() {
+  const { s } = useStudy(),
+    next = nextTopic(s);
+  return (
+    <div className="steps">
+      {units.map((u, i) => {
+        const m = metrics(s, u.id),
+          done = m.read === m.total,
+          active = !done && next.unit === u.id;
+        const Icon = done ? Check : unitIcons[i];
+        return (
+          <Action
+            className={
+              "station " +
+              tones[i] +
+              (done ? " learned" : active ? " current-stop" : "")
+            }
+            key={u.id}
+            to={"path/" + u.id}
+          >
+            <span className="medallion">
+              <Icon size={23} />
+            </span>
+            <small>{shortNames[i]}</small>
+            <span className="sr-only">
+              {unitName(u.id)} · {m.read} of {m.total} read
+            </span>
+          </Action>
+        );
+      })}
+    </div>
+  );
+}
+function ExamPractice() {
+  const icons = [Columns2, Binary, PenLine, ListChecks];
+  return (
+    <section className="priority-tools">
+      <Heading title="Exam practice">
+        <More to="mock/exam">Mixed mock</More>
+      </Heading>
+      <div className="quick">
+        {prioritiesForExam.map(({ key, label }, i) => {
+          const count = questions.filter((q) =>
+            includesQuestion(q, key),
+          ).length;
+          return (
+            <Action
+              key={key}
+              to={"practice/" + key}
+              className="panel drill-card"
+            >
+              <Tile
+                icon={icons[i]}
+                tone={["violet", "green", "amber", "blue"][i]}
+              />
+              <span>
+                <strong>{label}</strong>
+                <small>{count} questions</small>
+              </span>
+              <ChevronRight size={16} className="chev" />
+            </Action>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+export function Home() {
   return (
     <div className="dashboard">
-      <section className="hero">
-        <div className="chipart" />
-        <div className="heroText">
-          <div className="course">
-            <GraduationCap size={19} strokeWidth={2.1} />
-            ECU <i /> CSC2104
-          </div>
-          <h2>Computer Architecture</h2>
-          <div className="examdate">
-            <CalendarDays size={17} />
-            Final exam <span>·</span> Dec 28, 2026{" "}
-            <b>
-              {left < 0
-                ? "Exam passed"
-                : left === 0
-                  ? "Today"
-                  : left === 1
-                    ? "1 day left"
-                    : left + " days left"}
-            </b>
-          </div>
-          <div className="row actions">
-            <Action
-              to={next ? "lectures/" + next.unit + "/" + next.index : "final"}
-            >
-              {!next
-                ? "Review course"
-                : s.last || s.read.length
-                  ? "Continue studying"
-                  : "Start studying"}
-              <ArrowRight size={18} />
-            </Action>
-            <Action to="final" className="secondary glass">
-              <MoonStar size={17} />
-              Final night
-            </Action>
-          </div>
-        </div>
-      </section>
-      {s.mock && s.mock.phase !== "done" && (
-        <Action to="mock" className="resume">
-          <Timer size={18} />
-          Resume mock exam <ArrowRight size={16} />
-        </Action>
-      )}
-      <section>
-        <Heading title="Quick study" />
-        <div className="quick">
-          {tools.map(([path, Icon, tone, label, desc]) => (
-            <Action key={path} to={path} className="panel quickcard">
-              <Tile icon={Icon} tone={tone} />
-              <ArrowUpRight size={18} className="chev" />
-              <strong>{label}</strong>
-              <small>{desc}</small>
-            </Action>
-          ))}
-        </div>
-      </section>
-      <div className="lower">
-        <section>
-          <Heading title="Lecture progress">
-            <More to="lectures">View all</More>
-          </Heading>
-          <UnitRows limit={4} />
-        </section>
-        <section>
-          <Heading title="Study overview" />
-          <div className="panel stats">
-            <div className="row mastery">
-              <Ring percent={m.mastery} />
-              <div>
-                <strong>Overall mastery</strong>
-                <small>
-                  {m.right} of {questions.length} questions correct
-                </small>
-              </div>
-            </div>
-            <div className="row stat">
-              <Flame className="fire" size={19} />
-              <span>Study streak</span>
-              <b>
-                {days} {days === 1 ? "day" : "days"}
-              </b>
-            </div>
-            <div className="row stat">
-              <BookOpen className="book" size={19} />
-              <span>Topics read</span>
-              <b>
-                {m.read} / {cards.length}
-              </b>
-            </div>
-            <div className="row stat">
-              <CheckCheck className="tick" size={19} />
-              <span>Questions tried</span>
-              <b>
-                {m.tried} / {questions.length}
-              </b>
-            </div>
-          </div>
-          <Action
-            to={
-              hasIssue
-                ? priority.missed
-                  ? "practice/missed/" + priority.u.id
-                  : "flashcards/" + priority.u.id + "/difficult"
-                : priority.due
-                  ? "flashcards/" + priority.u.id
-                  : m.read === m.total
-                    ? "practice"
-                    : locationFor(s, priority.u.id)
-            }
-            className="panel nextup"
-          >
-            <span>
-              <span className="row">
-                {hasIssue ? <Target size={18} /> : <Zap size={17} />}{" "}
-                {hasIssue ? "Weak areas" : "Up next"}
-              </span>
-              <strong>
-                {unitName(priority.u.id)} · {priority.reason}
-              </strong>
-            </span>
-            <ChevronRight size={18} />
-          </Action>
-        </section>
+      <Welcome />
+      <ExamPractice />
+      <div className="boards">
+        <Missions />
+        <Readiness />
       </div>
+      <WeakAreas />
+      <section className="panel route-board">
+        <div className="board-title">
+          <h2>Learning path</h2>
+          <More to="path">View path</More>
+        </div>
+        <Steps />
+      </section>
+      <QuickStudy />
     </div>
+  );
+}
+
+export function Path({ uid }: { uid: number }) {
+  const { s, now, profile } = useStudy();
+  const [chosen, choose] = useState(
+    units.find((u) => u.id === uid)?.id ?? nextTopic(s).unit,
+  );
+  const openStation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (uid && openStation.current)
+      openStation.current.scrollIntoView({ block: "start" });
+  }, [uid]);
+  const r = rank(s.journey),
+    list = badges(s),
+    cleared = units.filter((u) => metrics(s, u.id).progress === 100).length;
+  return (
+    <>
+      <Heading
+        title="Your learning path"
+        sub={
+          cleared +
+          " of 9 lectures complete · Study every topic to earn a check. Start anywhere."
+        }
+      >
+        <Action to={nextRoute(s)}>
+          <BookOpen size={17} />
+          Continue studying
+        </Action>
+      </Heading>
+      <div className="map-grid">
+        <section className="trail">
+          {units.map((u, i) => {
+            const m = metrics(s, u.id),
+              done = m.read === m.total,
+              open = chosen === u.id,
+              Icon = done ? Check : unitIcons[i];
+            const count = questions.filter((q) => q.unit === u.id).length;
+            const improved = trend(s, u.id);
+            return (
+              <div
+                ref={open ? openStation : null}
+                className={
+                  "waypoint " +
+                  tones[i] +
+                  (done ? " learned" : "") +
+                  (open ? " current-stop" : "")
+                }
+                key={u.id}
+              >
+                <span className="medallion">
+                  <Icon size={22} />
+                </span>
+                <div className="panel">
+                  <button
+                    className="path-title"
+                    aria-expanded={open}
+                    onClick={() => choose(open ? 0 : u.id)}
+                  >
+                    <span className="grow">
+                      <small>
+                        {unitName(u.id)} · {m.read}/{m.total} topics{" "}
+                        {done ? "· Complete" : ""}
+                      </small>
+                      <strong>{u.title}</strong>
+                    </span>
+                    <span>{m.progress}%</span>
+                    <ChevronRight className="chev" size={17} />
+                  </button>
+                  {open && (
+                    <div className="path-info">
+                      <ProgressBar
+                        label={unitName(u.id) + " read"}
+                        value={m.progress}
+                      />
+                      <div className="topic-links">
+                        {cards
+                          .filter((c) => c.unit === u.id)
+                          .map((c) => (
+                            <Action
+                              to={"lectures/" + u.id + "/" + c.index}
+                              key={c.id}
+                              className="topic-stop"
+                            >
+                              {s.read.includes(c.id) ? (
+                                <CheckCircle2 size={17} className="tick" />
+                              ) : (
+                                <span>{c.index + 1}</span>
+                              )}
+                              {c.title}
+                              <ChevronRight size={15} className="chev" />
+                            </Action>
+                          ))}
+                      </div>
+                      <p>
+                        {improved ??
+                          m.right +
+                            " of " +
+                            count +
+                            " questions correct · " +
+                            m.missed +
+                            " to revisit"}
+                      </p>
+                      <div className="row wrap">
+                        <Action to={locationFor(s, u.id)}>
+                          {done ? "Revisit" : "Study"} lecture
+                        </Action>
+                        <Action
+                          to={
+                            "practice/" +
+                            (m.missed ? "missed" : "unit") +
+                            "/" +
+                            u.id
+                          }
+                          className="secondary"
+                        >
+                          {m.missed ? "Retry mistakes" : "Practice"}
+                        </Action>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+        <div className="stack">
+          <section className="panel rank-panel">
+            <div className="row">
+              <Trophy size={22} />
+              <strong>
+                Level {r.level} · {r.title}
+              </strong>
+            </div>
+            <ProgressBar label="Level progress" value={r.pct} />
+            <small>
+              {r.total.toLocaleString()} XP ·{" "}
+              {r.next
+                ? r.next.min - r.total + " to " + r.next.title
+                : "Top level"}
+            </small>
+            <button className="textlink" onClick={profile}>
+              How to earn XP <ArrowRight size={16} />
+            </button>
+          </section>
+          <section className="panel awards">
+            <div className="board-title">
+              <h2>Achievements</h2>
+              <small>
+                {list.filter((x) => x.done).length} / {list.length}
+              </small>
+            </div>
+            <BadgeGrid />
+          </section>
+          <div className="panel rank-panel">
+            <b>Today’s progress</b>
+            <p>
+              {completed(today(s.journey, now))} of 3 missions complete. A fresh
+              set starts at midnight in Cairo.
+            </p>
+            <More to="home">View missions</More>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

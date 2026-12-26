@@ -160,6 +160,21 @@ export const isaQuestions = [
     "How does a call differ from a plain jump?",
     "Both redirect the PC. A call also saves a return location, shown on the stack.",
     "RETURN can use that saved address to resume the caller.",
+    {
+      pair: ["Call", "Plain jump"],
+      rows: [
+        [
+          "Next instruction",
+          "Redirects the PC to the procedure",
+          "Redirects the PC to its target",
+        ],
+        [
+          "Return location",
+          "Saves it on the stack in this example",
+          "Does not automatically save it",
+        ],
+      ],
+    },
   ),
   mc(
     14,
@@ -197,6 +212,18 @@ export const isaQuestions = [
     "Where are the implicit operands of stack and accumulator arithmetic?",
     "Stack arithmetic takes the top entries. Accumulator arithmetic takes one value from the accumulator and typically names another.",
     "This explains zero-address versus one-address ADD.",
+    {
+      pair: ["Stack", "Accumulator"],
+      rows: [
+        [
+          "Operands for ADD",
+          "Top two stack entries",
+          "Accumulator and a named operand",
+        ],
+        ["Addresses in ADD", "Zero explicit addresses", "One explicit address"],
+        ["Result", "Pushed onto the stack", "Written to the accumulator"],
+      ],
+    },
   ),
   mc(
     "21-24",
@@ -218,6 +245,26 @@ export const isaQuestions = [
     "Compare the two A = A × B sequences in terms of operations and instruction count.",
     "The CISC example uses one memory multiply. The RISC example uses two moves, a multiply and a store, four instructions total.",
     "A shorter sequence need not finish faster when instruction costs differ.",
+    {
+      pair: ["CISC example", "RISC example"],
+      rows: [
+        [
+          "Operands",
+          "Uses the memory operands directly",
+          "Moves A and B into registers",
+        ],
+        [
+          "Product",
+          "Memory multiply replaces A",
+          "Multiplies in registers and stores the result in A",
+        ],
+        [
+          "Instruction count",
+          "One instruction",
+          "Two moves, one multiply and one store make four",
+        ],
+      ],
+    },
   ),
   mc(
     "28-31",
@@ -267,6 +314,14 @@ export const isaQuestions = [
     "Compare immediate and direct modes for field 7.",
     "Immediate supplies 7 itself. Direct supplies the contents of memory location 7.",
     "Only the direct form needs a separate data-memory read.",
+    {
+      pair: ["Immediate", "Direct"],
+      rows: [
+        ["Field meaning", "A literal value", "A memory address"],
+        ["Operand", "7", "The contents of location 7"],
+        ["Data reads", "None for this operand", "One for this operand"],
+      ],
+    },
   ),
   tf(
     38,

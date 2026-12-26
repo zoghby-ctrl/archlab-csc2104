@@ -3,17 +3,22 @@ import { ArrowRight, RotateCcw, SquareStack } from "lucide-react";
 import { cards, units, unitName, cardById } from "@/content";
 import { useStudy, Heading, Save, Source, ProgressBar, More } from "./context";
 import { rate, type Rating, weak } from "./study";
+import { studyCard, today } from "./rewards";
 const labels: Rating[] = ["Again", "Hard", "Good", "Easy"];
 export function Flashcards({
   uid,
   difficult,
+  mission,
 }: {
   uid: number;
   difficult: boolean;
+  mission: boolean;
 }) {
   const { s, now, update, notice } = useStudy();
   const [scope, change] = useState(units.some((u) => u.id === uid) ? uid : 0),
-    [mode, choose] = useState(difficult ? "Difficult" : "Ready to study");
+    [mode, choose] = useState(
+      mission ? "Daily mission" : difficult ? "Difficult" : "Ready to study",
+    );
   const [back, flip] = useState(false),
     [count, tally] = useState(0),
     [skipped, skip] = useState<string[]>([]);
@@ -22,12 +27,15 @@ export function Flashcards({
   const ready = pool.filter(
     (c) => !s.reviews[c.id] || s.reviews[c.id].due <= now,
   );
+  const seen = today(s.journey, now).rated;
   const list = (
-    mode === "Ready to study"
-      ? ready
-      : mode === "Difficult"
-        ? pool.filter((c) => weak(s.reviews[c.id]))
-        : pool
+    mode === "Daily mission"
+      ? pool.filter((c) => seen.length < 5 && !seen.includes(c.id))
+      : mode === "Ready to study"
+        ? ready
+        : mode === "Difficult"
+          ? pool.filter((c) => weak(s.reviews[c.id]))
+          : pool
   )
     .filter((c) => mode === "Ready to study" || !skipped.includes(c.id))
     .sort(
@@ -53,10 +61,15 @@ export function Flashcards({
   function record(r: Rating, at: number) {
     const str = interval(r);
     update(
-      (v) => ({
-        ...v,
-        reviews: { ...v.reviews, [c.id]: rate(v.reviews[c.id], r, at) },
-      }),
+      (v) =>
+        studyCard(
+          {
+            ...v,
+            reviews: { ...v.reviews, [c.id]: rate(v.reviews[c.id], r, at) },
+          },
+          c.id,
+          at,
+        ),
       true,
     );
     skip([...skipped, c.id]);
@@ -69,7 +82,7 @@ export function Flashcards({
     const shortcuts = (e: KeyboardEvent) => {
       if (
         !c ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open], .timer-only") ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
@@ -131,7 +144,12 @@ export function Flashcards({
               reset();
             }}
           >
-            {["Ready to study", "Difficult", "All cards"].map((k) => (
+            {[
+              "Ready to study",
+              "Difficult",
+              "All cards",
+              ...(mission ? ["Daily mission"] : []),
+            ].map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>
@@ -142,7 +160,9 @@ export function Flashcards({
           {done} / {pool.length} cards studied
         </small>
         <small>
-          {ready.length} ready · {count} ratings this visit
+          {mode === "Daily mission"
+            ? Math.min(seen.length, 5) + " / 5 today"
+            : ready.length + " ready · " + count + " ratings this visit"}
         </small>
       </div>
       <ProgressBar value={(100 * done) / pool.length} label="Cards studied" />
@@ -200,18 +220,22 @@ export function Flashcards({
         <div className="empty panel">
           <SquareStack size={34} />
           <h3>
-            {mode === "Difficult" && !count
-              ? "No difficult cards"
-              : mode === "Ready to study"
-                ? "All caught up"
-                : "Deck complete"}
+            {mode === "Daily mission" && seen.length >= 5
+              ? "Mission complete"
+              : mode === "Difficult" && !count
+                ? "No difficult cards"
+                : mode === "Ready to study"
+                  ? "All caught up"
+                  : "Deck complete"}
           </h3>
           <p>
-            {mode === "Ready to study"
-              ? "Next review " + new Date(soonest).toLocaleString("en-GB")
-              : mode === "Difficult"
-                ? "Cards rated Again or Hard appear here."
-                : "You have seen every card in this set."}
+            {mode === "Daily mission"
+              ? "Choose another review mode or return to your dashboard."
+              : mode === "Ready to study"
+                ? "Next review " + new Date(soonest).toLocaleString("en-GB")
+                : mode === "Difficult"
+                  ? "Cards rated Again or Hard appear here."
+                  : "You have seen every card in this set."}
           </p>
           <button
             className="secondary"

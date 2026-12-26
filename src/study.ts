@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { blueprint, includesQuestion, isHamming } from "@/content/priorities";
+import { cairoDay } from "./calendar";
+import { journeySchema, migrated, newJourney, studyAnswers } from "./rewards";
+import { idleTimer, timerSchema } from "./pomodoro";
+export { cairoDay } from "./calendar";
 import {
   questions,
   cards,
@@ -42,6 +47,9 @@ const setSchema = z
   );
 export type Session = z.infer<typeof setSchema>;
 const store = z.object({
+  name: z.string().max(24).default(""),
+  journey: journeySchema.default(newJourney),
+  timer: timerSchema.default(idleTimer),
   theme: z.enum(["light", "dark"]),
   last: z.string(),
   days: strings,
@@ -58,6 +66,9 @@ const store = z.object({
 });
 export type Progress = z.infer<typeof store>;
 export const initial: Progress = {
+  name: "",
+  journey: newJourney(),
+  timer: idleTimer,
   theme: "light",
   last: "",
   days: [],
@@ -70,22 +81,16 @@ export const initial: Progress = {
   practice: null,
   attempts: [],
 };
-export const storageKey = "archlab.csc2104.v1";
+export const previousKey = "archlab.csc2104.v1";
+export const storageKey = "archlab.csc2104.v2";
 export function parseStore(raw: string | null) {
-  return raw ? store.parse(JSON.parse(raw)) : initial;
+  if (!raw) return initial;
+  const obj = JSON.parse(raw);
+  const parsed = store.parse(obj);
+  return obj.journey ? parsed : { ...parsed, journey: migrated(parsed) };
 }
 export function toggled<T>(arr: T[], id: T) {
   return arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
-}
-export function cairoDay(ms: number) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(ms);
-  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return Date.UTC(n("year"), n("month") - 1, n("day")) / 86400000;
 }
 export function daysLeft(now: number) {
   return Date.UTC(2026, 11, 28) / 86400000 - cairoDay(now);
@@ -180,6 +185,36 @@ export function sample(qs: Question[], limit: number) {
   }
   return shuffle(picked);
 }
+// This distribution is a study preset. It does not describe the actual exam.
+export function examSample(pool: Question[], limit: number) {
+  const eligible = pool.filter((q) => includesQuestion(q, "exam"));
+  const used = new Set<string>();
+  const size = Math.min(eligible.length, limit);
+  const slots = Array.from(
+    { length: size },
+    (_, i) => blueprint[i % blueprint.length],
+  );
+  const picks: Question[] = [];
+  for (const key of ["hamming", "compare", "essay", "mcq"]) {
+    const subset = eligible.filter((q) =>
+      key === "hamming"
+        ? isHamming(q) && ["Calculation", "Trace"].includes(q.kind)
+        : includesQuestion(q, key) && !isHamming(q),
+    );
+    const selection = sample(subset, slots.filter((k) => k === key).length);
+    for (const q of selection) {
+      picks.push(q);
+      used.add(q.id);
+    }
+  }
+  return shuffle([
+    ...picks,
+    ...sample(
+      eligible.filter((q) => !used.has(q.id)),
+      size - picks.length,
+    ),
+  ]);
+}
 export function makeSession(
   qs: Question[],
   mode: Session["mode"],
@@ -207,7 +242,7 @@ export function makeSession(
   };
 }
 export const manual = (q: Question) =>
-  q.kind === "Comparison" || q.kind === "Short answer";
+  q.kind === "Comparison" || q.kind === "Short answer" || q.kind === "Essay";
 export function correct(q: Question, raw: string) {
   const norm = (t: string) =>
     t
@@ -228,6 +263,8 @@ export function correct(q: Question, raw: string) {
       /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s) && Number(s) === Number(q.answer)
     );
   }
+  if (isHamming(q) && /^[01]{4,}$/.test(q.answer))
+    return raw.replace(/\s/g, "") === q.answer;
   return [q.answer, ...(q.aliases ?? [])].some((a) => norm(a) === norm(raw));
 }
 export const score = (s: Session) => s.ids.filter((id) => s.marks[id]).length;
@@ -251,7 +288,12 @@ export function finish(s: Session, now: number): Session {
     revealed: false,
   };
 }
-export function record(p: Progress, s: Session, ids: string[]) {
+export function record(
+  p: Progress,
+  s: Session,
+  ids: string[],
+  now = Date.now(),
+) {
   const results = { ...p.results };
   for (const id of ids) {
     const r = results[id],
@@ -262,13 +304,13 @@ export function record(p: Progress, s: Session, ids: string[]) {
       misses: (r?.misses ?? 0) + (right ? 0 : 1),
     };
   }
-  return { ...p, results };
+  return studyAnswers({ ...p, results }, s, ids, now);
 }
 export function submit(p: Progress, s: Session, now: number) {
   const test = finish(s, now);
   if (test.phase === "mark") return { ...p, mock: test };
   return {
-    ...record(p, test, test.ids),
+    ...record(p, test, test.ids, now),
     mock: test,
     attempts: [
       { at: test.ended, total: test.ids.length, score: score(test) },
@@ -281,3 +323,16 @@ export const locationFor = (s: Progress, id: number) =>
   unitById(id).id +
   "/" +
   (cards.find((t) => t.unit === id && !s.read.includes(t.id))?.index ?? 0);
+export function nextTopic(s: Progress) {
+  const last = cards.find((c) => c.id === s.last);
+  return last && !s.read.includes(last.id)
+    ? last
+    : (cards.find((c) => c.unit === last?.unit && !s.read.includes(c.id)) ??
+        cards.find((c) => !s.read.includes(c.id)) ??
+        last ??
+        cards[0]);
+}
+export function nextRoute(s: Progress) {
+  const next = nextTopic(s);
+  return "lectures/" + next.unit + "/" + next.index;
+}

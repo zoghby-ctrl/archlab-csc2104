@@ -251,6 +251,21 @@ export const systemQuestions = {
       "Compare the CPU’s waiting behavior for programmed and interrupt-driven I/O.",
       "Programmed I/O repeatedly checks readiness. Interrupt-driven I/O lets the CPU do other work until signaled.",
       "Both still use the processor to transfer the item.",
+      {
+        pair: ["Programmed I/O", "Interrupt-driven I/O"],
+        rows: [
+          [
+            "Waiting",
+            "CPU repeatedly tests readiness",
+            "CPU can run other work until interrupted",
+          ],
+          [
+            "Data transfer",
+            "CPU moves the item when ready",
+            "CPU still moves the item when servicing the interrupt",
+          ],
+        ],
+      },
     ),
     mc(
       "20-22",
@@ -305,6 +320,26 @@ export const systemQuestions = {
       "How does integrated DMA reduce shared-bus use compared with a separate DMA and I/O module both on that bus?",
       "Device-side exchange can occur off the system bus. Only the memory-side movement then uses the shared bus.",
       "A separate arrangement can use the bus for both steps.",
+      {
+        pair: ["Separate DMA and I/O", "Integrated DMA and I/O"],
+        rows: [
+          [
+            "Device-side movement",
+            "Uses the shared bus between modules",
+            "Uses a local path outside the shared bus",
+          ],
+          [
+            "Memory-side movement",
+            "Also uses the shared bus",
+            "Uses the shared bus",
+          ],
+          [
+            "Shared bus use",
+            "Two transfers for each item in this example",
+            "One transfer for each item",
+          ],
+        ],
+      },
     ),
     mc(
       "36-39",
@@ -335,6 +370,16 @@ export const systemQuestions = {
       "Distinguish Ethernet and Wi-Fi by transmission medium in the lecture.",
       "Ethernet is the wired networking example. Wi-Fi uses wireless transmission.",
       "These describe network access technologies, separate from CPU transfer techniques.",
+      {
+        pair: ["Ethernet", "Wi-Fi"],
+        rows: [
+          [
+            "Network medium",
+            "Wired link in the lecture example",
+            "Wireless link in the lecture example",
+          ],
+        ],
+      },
     ),
   ],
   11: [
@@ -387,6 +432,21 @@ export const systemQuestions = {
       "Compare multiprogramming on one CPU with multiprocessing.",
       "A single processor interleaves programs. Multiple processors can execute different tasks at the same time.",
       "Interleaving alone does not require simultaneous execution.",
+      {
+        pair: ["Multiprogramming on one CPU", "Multiprocessing"],
+        rows: [
+          [
+            "Processors",
+            "One processor in this example",
+            "Multiple processors",
+          ],
+          [
+            "Execution",
+            "Programs take turns",
+            "Different tasks can run simultaneously",
+          ],
+        ],
+      },
     ),
     mc(
       13,
@@ -435,6 +495,21 @@ export const systemQuestions = {
       "Distinguish a process from a thread by ownership and execution.",
       "A process owns resources. A thread is a schedulable execution unit inside it with its own context and stack.",
       "Threads in a process share resources, so switching between them is typically cheaper.",
+      {
+        pair: ["Process", "Thread"],
+        rows: [
+          [
+            "Ownership",
+            "Owns resources and an address space",
+            "Shares the resources of its process",
+          ],
+          [
+            "Execution",
+            "Contains one or more threads",
+            "Schedulable unit with its own context and stack",
+          ],
+        ],
+      },
     ),
     tf(
       20,
@@ -462,6 +537,21 @@ export const systemQuestions = {
       "Give one advantage of an SMP and one of a cluster in the lecture comparison.",
       "An SMP is easier to manage or configure. A cluster can grow incrementally and provide redundancy.",
       "Choice depends on the importance of administration, growth and availability.",
+      {
+        pair: ["SMP", "Cluster"],
+        rows: [
+          [
+            "Advantage",
+            "Simpler configuration and management",
+            "Incremental growth and redundancy",
+          ],
+          [
+            "Reason to choose",
+            "Ease of administration",
+            "Expansion or availability",
+          ],
+        ],
+      },
     ),
     tf(
       27,

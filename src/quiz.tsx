@@ -1,4 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import { today, trend } from "./rewards";
+import { ContrastTable } from "./models";
+import { Byte } from "./byte";
+import {
+  includesQuestion,
+  prioritiesForExam,
+  isHamming,
+} from "@/content/priorities";
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +45,7 @@ import {
   score,
   toggled,
   sample,
+  examSample,
   makeSession,
   record,
   correct,
@@ -57,10 +66,25 @@ function Setup({
   uid: number;
   start: (s: Session) => void;
 }) {
-  const { s } = useStudy(),
+  const { s, now, go } = useStudy(),
     mock = mode === "mock";
+  const daily = filter === "daily" && !mock,
+    quick = filter === "quick" && mock;
+  const mixed = mock && filter === "exam";
+  const focus = !mock
+    ? prioritiesForExam.find((f) => f.key === filter)
+    : undefined;
+  const preset = mixed ? "exam" : (focus?.key ?? "all");
+  const candidates = questions.filter(
+    (q) => includesQuestion(q, preset) && (!quick || !!q.options),
+  );
+  const available = units.filter((u) =>
+    candidates.some((q) => q.unit === u.id),
+  );
+  const types = formats.filter((k) => candidates.some((q) => q.kind === k));
+  const seen = today(s.journey, now).answered;
   const [chosen, choose] = useState(
-    units.some((u) => u.id === uid) ? [uid] : units.map((u) => u.id),
+    available.some((u) => u.id === uid) ? [uid] : available.map((u) => u.id),
   );
   const [kind, setKind] = useState("All formats");
   const [status, setStatus] = useState(
@@ -71,13 +95,26 @@ function Setup({
         : "All questions",
   );
   const [timed, setTimed] = useState(true),
-    [duration, time] = useState(30);
-  const [count, setCount] = useState(mock ? 20 : 10),
+    [duration, time] = useState(quick ? 5 : mixed ? 50 : 30);
+  const [count, setCount] = useState(
+      quick
+        ? 5
+        : daily
+          ? Math.max(1, 10 - seen.length)
+          : mock
+            ? 20
+            : filter === "essay"
+              ? 3
+              : filter === "compare"
+                ? 5
+                : 10,
+    ),
     [random, mix] = useState(true);
   const [query, search] = useState("");
-  const pool = questions.filter(
+  const pool = candidates.filter(
     (q) =>
       chosen.includes(q.unit) &&
+      (!daily || !seen.includes(q.id)) &&
       (kind === "All formats" || q.kind === kind) &&
       (status === "All questions" ||
         (status === "Mistakes" && s.results[q.id]?.right === false) ||
@@ -87,26 +124,118 @@ function Setup({
         q.text.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const size = Math.min(count, pool.length);
-  function begin() {
+  function begin(at: number) {
     start(
       makeSession(
-        random ? sample(pool, size) : pool.slice(0, size),
+        mixed
+          ? examSample(pool, size)
+          : random
+            ? sample(pool, size)
+            : pool.slice(0, size),
         mode,
         mock && timed ? duration : 0,
-        Date.now(),
+        at,
       ),
     );
   }
   return (
     <>
       <Heading
-        title={mock ? "Build a mock exam" : "Practice by topic"}
+        title={
+          focus
+            ? focus.title
+            : mixed
+              ? "Mixed mock exam"
+              : quick
+                ? "Five-minute challenge"
+                : daily
+                  ? "Today’s practice mission"
+                  : mock
+                    ? "Build a mock exam"
+                    : "Practice by topic"
+        }
         sub={
-          mock
-            ? "Choose the lectures and pace. Answers are saved as you go."
-            : "Check each answer as you go, with page references and explanations."
+          focus
+            ? focus.tip
+            : mixed
+              ? "The default mix has 5 Hamming problems, 4 comparisons, 3 essays and 8 MCQs. This is a practice plan. Changing the length or coverage adjusts the mix."
+              : quick
+                ? "A short mock exam with automatically graded choices. Adjust the timer or question count if you like."
+                : daily
+                  ? "Only questions you haven’t answered today are included. Skipping won’t advance the mission."
+                  : mock
+                    ? "Choose the lectures and pace. Answers are saved as you go."
+                    : "Check each answer as you go, with page references and explanations."
         }
       />
+      {!daily && (
+        <div className="mode-row" role="group" aria-label="Practice presets">
+          <button
+            aria-pressed={!focus && !mixed && !quick}
+            onClick={() => go(mode + "/all")}
+          >
+            All formats
+          </button>
+          {mock ? (
+            <>
+              <button aria-pressed={mixed} onClick={() => go("mock/exam")}>
+                Mixed mock
+              </button>
+              <button aria-pressed={quick} onClick={() => go("mock/quick")}>
+                Quick challenge
+              </button>
+            </>
+          ) : (
+            prioritiesForExam.map((item) => (
+              <button
+                key={item.key}
+                aria-pressed={focus === item}
+                onClick={() => go("practice/" + item.key)}
+              >
+                {item.label}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+      {filter === "hamming" && (
+        <div className="study-hint">
+          <small>
+            Single-bit correction · 2ᴷ ≥ M + K + 1. Check positions are powers
+            of two. Keep leading zeros.
+          </small>
+          <Source id={8} p="24-33" />
+          <Action to="pack/hamming" className="textlink">
+            Hamming review pack
+          </Action>
+          <Action to="lab/8/solve" className="secondary">
+            Hamming worksheet <ArrowRight size={15} />
+          </Action>
+        </div>
+      )}
+      {focus && (filter === "essay" || filter === "compare") && (
+        <div className="study-hint">
+          <small>
+            {filter === "essay"
+              ? "Each essay includes a self-marking checklist. These are practice criteria, separate from any instructor marking scheme."
+              : "Practice both sides of a comparison before checking the model answer. Review the comparison tables in the revision pack."}
+          </small>
+          <Action to="pack/written" className="secondary">
+            Written review pack <ArrowRight size={15} />
+          </Action>
+        </div>
+      )}
+      {filter === "mcq" && (
+        <div className="study-hint">
+          <small>
+            Practice here for instant feedback or try all {candidates.length}{" "}
+            MCQs on paper. The key explains each correct answer.
+          </small>
+          <Action to="pack/mcq" className="secondary">
+            MCQ review pack <ArrowRight size={15} />
+          </Action>
+        </div>
+      )}
       <div className="setup">
         <div className="panel pad stack">
           <div className="row spread">
@@ -115,15 +244,17 @@ function Setup({
               className="textlink"
               onClick={() =>
                 choose(
-                  chosen.length === units.length ? [] : units.map((u) => u.id),
+                  chosen.length === available.length
+                    ? []
+                    : available.map((u) => u.id),
                 )
               }
             >
-              {chosen.length === units.length ? "Clear all" : "Select all"}
+              {chosen.length === available.length ? "Clear all" : "Select all"}
             </button>
           </div>
           <div className="choices">
-            {units.map((u) => (
+            {available.map((u) => (
               <button
                 className="selectunit"
                 key={u.id}
@@ -135,7 +266,7 @@ function Setup({
                   <small>{unitName(u.id)}</small>
                   {u.title}
                 </span>
-                <b>{questions.filter((q) => q.unit === u.id).length}</b>
+                <b>{candidates.filter((q) => q.unit === u.id).length}</b>
               </button>
             ))}
           </div>
@@ -161,17 +292,19 @@ function Setup({
                     ))}
                   </select>
                 </label>
-                <label>
-                  Question format
-                  <select
-                    value={kind}
-                    onChange={(e) => setKind(e.target.value)}
-                  >
-                    {["All formats", ...formats].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </label>
+                {types.length > 1 && (
+                  <label>
+                    Question format
+                    <select
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value)}
+                    >
+                      {["All formats", ...types].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </>
             )}
             {mock && (
@@ -247,7 +380,7 @@ function Setup({
                     duration < 1 ||
                     duration > 240))
               }
-              onClick={begin}
+              onClick={() => begin(Date.now())}
             >
               <Play size={15} fill="currentColor" />
               {mock ? "Start exam" : "Start practice"}
@@ -321,17 +454,42 @@ function Explanation({
       }
     >
       {right !== undefined && (
-        <strong className="row">
+        <strong className="row marked-title">
+          <Byte mood={right ? "joy" : "kind"} />
           {right ? <Check size={18} /> : <X size={18} />}
           {right ? "Correct" : !answer?.trim() ? "Unanswered" : "Needs review"}
         </strong>
       )}
       {answer !== undefined && (
-        <p>Your answer · {answer.trim() || "Skipped"}</p>
+        <p className="student-response">
+          <b>Your answer</b>
+          {"\n"}
+          {answer.trim() || "Skipped"}
+        </p>
       )}
-      <b>
-        {manual(q) ? "Model answer" : "Answer"} · {q.answer}
-      </b>
+      {manual(q) ? (
+        <>
+          <b>Model answer</b>
+          {q.contrast ? (
+            <ContrastTable model={q.contrast} />
+          ) : (
+            <p className="model-text">{q.answer}</p>
+          )}
+          {right === undefined && q.criteria && (
+            <fieldset className="mark-list" key={q.id}>
+              <legend>Check your answer</legend>
+              {q.criteria.map((point) => (
+                <label key={point}>
+                  <input type="checkbox" />
+                  {point}
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </>
+      ) : (
+        <b>Answer · {q.answer}</b>
+      )}
       <p>{q.why}</p>
       <Source id={q.unit} p={q.p} />
     </div>
@@ -363,6 +521,25 @@ function Results({
   const missed = test.ids.filter((id) => !test.marks[id]);
   const count = score(test);
   const [confirm, setConfirm] = useState(false);
+  const comment = trend(s, questionById(test.ids[0]).unit);
+  const set = test.ids.map(questionById);
+  const next =
+    test.mode !== "practice"
+      ? null
+      : set.every(isHamming)
+        ? ["practice/essay", "Try an essay"]
+        : set.every((q) => q.kind === "Comparison")
+          ? ["practice/hamming", "Try Hamming code"]
+          : set.every((q) => q.kind === "Essay")
+            ? ["practice/mcq", "Practice MCQs"]
+            : set.every((q) => q.kind === "Multiple choice")
+              ? [
+                  "mock/exam",
+                  s.mock && s.mock.phase !== "done"
+                    ? "Resume mock"
+                    : "Try a mixed mock",
+                ]
+              : null;
   function retry() {
     const session = makeSession(
       missed.map(questionById),
@@ -385,10 +562,21 @@ function Results({
             ? "· Time elapsed"
             : ""}
         </small>
-        <h2>
-          {Math.round((count * 100) / test.ids.length)}% · {count} of{" "}
-          {test.ids.length} correct
-        </h2>
+        <div className="resultline">
+          <Byte mood={missed.length ? "kind" : "joy"} />
+          <div>
+            <h2>
+              {Math.round((count * 100) / test.ids.length)}% · {count} of{" "}
+              {test.ids.length} correct
+            </h2>
+            <p>
+              {comment ??
+                (missed.length
+                  ? "Try a missed question again before looking at the solution."
+                  : "Perfect set. Try a different lecture to keep it fresh.")}
+            </p>
+          </div>
+        </div>
         <ProgressBar value={(100 * count) / test.ids.length} label="Score" />
         <div className="row wrap">
           <button className="primary" onClick={reset}>
@@ -406,6 +594,11 @@ function Results({
             >
               Retry mistakes
             </button>
+          )}
+          {next && (
+            <Action className="textlink" to={next[0]}>
+              {next[1]} <ArrowRight size={15} />
+            </Action>
           )}
         </div>
       </div>
@@ -507,9 +700,10 @@ function Runner({
   function respond(value: string) {
     if (!locked) commit({ ...test, answers: { ...answers, [id]: value } });
   }
-  function mark(right: boolean) {
+  function mark(right: boolean, skip = false) {
     const graded = {
       ...test,
+      answers: skip ? { ...answers, [id]: "" } : answers,
       marks: { ...marks, [id]: right },
       revealed: false,
     };
@@ -582,15 +776,22 @@ function Runner({
               </button>
             ))}
           </div>
-        ) : (
+        ) : locked ? null : (
           <label>
             Your answer
             {manual(q) ? (
               <textarea
-                rows={4}
+                className={q.kind === "Essay" ? "essay-box" : ""}
+                rows={q.kind === "Essay" ? 8 : 4}
                 disabled={locked}
                 value={answer}
-                placeholder="Explain in your own words"
+                placeholder={
+                  q.kind === "Essay"
+                    ? "Write a connected explanation. Include the steps, reasons and any requested example."
+                    : q.kind === "Comparison"
+                      ? "Compare the two sides using the same criteria."
+                      : "Explain in your own words"
+                }
                 onChange={(e) => respond(e.target.value)}
               />
             ) : (
@@ -599,9 +800,11 @@ function Runner({
                 autoComplete="off"
                 value={answer}
                 placeholder={
-                  q.kind === "Calculation"
-                    ? "Enter a number without units"
-                    : "Enter your result"
+                  isHamming(q) && /^[01]{4,}$/.test(q.answer)
+                    ? "Binary answer · keep leading zeros"
+                    : q.kind === "Calculation"
+                      ? "Enter a number without units"
+                      : "Enter your result"
                 }
                 onChange={(e) => respond(e.target.value)}
                 onKeyDown={(e) => {
@@ -661,7 +864,7 @@ function Runner({
               </>
             ) : (
               <>
-                <button className="textlink" onClick={() => mark(false)}>
+                <button className="textlink" onClick={() => mark(false, true)}>
                   Skip & show solution
                 </button>
                 <button
@@ -767,7 +970,11 @@ export function Quiz({
   );
 
   const custom = !!filter && !single;
-  const test = single ? local : custom ? null : s[mode];
+  const test = single
+    ? local
+    : custom && !(mode === "mock" && s.mock && s.mock.phase !== "done")
+      ? null
+      : s[mode];
   function start(t: Session) {
     if (single) set(t);
     else {
@@ -806,7 +1013,7 @@ export function Quiz({
     ) : (
       <Runner test={test} reset={reset} commit={commit} />
     );
-  if (custom && s.practice?.phase === "answer")
+  if (mode === "practice" && custom && s.practice?.phase === "answer")
     return (
       <div className="panel pad stack">
         <h2>Practice in progress</h2>

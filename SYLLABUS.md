@@ -8,26 +8,27 @@ Notes and questions use the lectures as evidence. Walkthroughs, simulated inputs
 
 | File | Focus | Pages | Topics and cards | Questions |
 | --- | --- | ---: | ---: | ---: |
-| Lecture 1 | Introduction to Computer Architecture | 29 | 6 | 16 |
-| Lecture 2 | Central Processing Unit (CPU) | 31 | 6 | 16 |
-| Lecture 3 | CPU Performance & Pipelining | 36 | 6 | 18 |
-| Lecture 4 | Registers & Out-of-Order Execution | 26 | 6 | 17 |
-| Lectures 5–6 | Instruction Sets & Addressing Modes | 43 | 8 | 30 |
-| Lecture 7 | Memory Hierarchy & Cache | 35 | 6 | 17 |
-| Lecture 8 | Internal Memory & Error Correction | 43 | 8 | 20 |
-| Lecture 10 | Input & Output Systems | 49 | 7 | 20 |
-| Lecture 11 | Parallel Processing | 29 | 7 | 19 |
-| Total | | 321 | 60 | 173 |
+| Lecture 1 | Introduction to Computer Architecture | 29 | 6 | 20 |
+| Lecture 2 | Central Processing Unit (CPU) | 31 | 6 | 20 |
+| Lecture 3 | CPU Performance & Pipelining | 36 | 6 | 24 |
+| Lecture 4 | Registers & Out-of-Order Execution | 26 | 6 | 21 |
+| Lectures 5–6 | Instruction Sets & Addressing Modes | 43 | 8 | 35 |
+| Lecture 7 | Memory Hierarchy & Cache | 35 | 6 | 21 |
+| Lecture 8 | Internal Memory & Error Correction | 43 | 8 | 46 |
+| Lecture 10 | Input & Output Systems | 49 | 7 | 26 |
+| Lecture 11 | Parallel Processing | 29 | 7 | 23 |
+| Total | | 321 | 60 | 236 |
 
 ## Practice formats
 
-- Multiple choice · 47
+- Multiple choice · 63
 - True or false · 24
 - Short answer · 22
-- Comparison · 21
+- Comparison · 33
+- Essay · 18
 - Diagram · 10
-- Calculation · 28
-- Trace · 21
+- Calculation · 33
+- Trace · 33
 
 ## Lecture 1 · Introduction to Computer Architecture
 

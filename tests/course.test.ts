@@ -72,9 +72,9 @@ test("Source coverage, ranges and rendered pages", () => {
   }
 });
 test("Every question is unique, cited and gradable", () => {
-  assert.equal(questions.length, 173);
+  assert.equal(questions.length, 236);
   assert.equal(new Set(questions.map((q) => q.text)).size, questions.length);
-  assert.equal(new Set([...questions, ...cards].map((q) => q.id)).size, 233);
+  assert.equal(new Set([...questions, ...cards].map((q) => q.id)).size, 296);
   assert.deepEqual(new Set(questions.map((q) => q.kind)), new Set(formats));
   for (const q of questions) {
     assert.ok(q.text && q.why && q.answer);
@@ -115,6 +115,11 @@ test("All calculation answers recomputed from the inputs", () => {
       }),
       (5 / 16) * 100,
       2 * 200,
+      "11001010".split("").filter((x, i) => x !== "10011101"[i]).length,
+      Math.ceil(Math.log2(64 + 7 + 1)),
+      2 ** 5 - 5 - 1,
+      (6 / 32) * 100,
+      16 + 6,
     ],
     10: [2 ** 7, 2 ** 10 - 64, (4 / 5) * 100],
     11: [1200 * 1.5, 5000 / 2500],
@@ -215,7 +220,23 @@ test("Machine checked traces have specific expected answers", () => {
     4: ["WAW", "WAR", "P10", "P12"],
     5: ["r0", "4", "0x110", "0x114", "10", "12", "34", "13"],
     7: ["Hit"],
-    8: ["6", "0110", "8"],
+    8: [
+      "6",
+      "0110",
+      "8",
+      "001101001111",
+      "8",
+      "0000",
+      "010011100101",
+      "1111",
+      "01101110",
+      "111100001000",
+      "4",
+      "0111",
+      "110000100110",
+      "0111",
+      "10011010",
+    ],
     10: ["Write"],
     11: ["MISD"],
   };
