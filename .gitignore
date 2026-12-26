@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+tmp/
+.playwright-cli/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.env*
+
+public/slides/
+output/
+*.pdf
+archlab-progress*.json

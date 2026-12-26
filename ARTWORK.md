@@ -1,0 +1,9 @@
+# ArchLab illustration
+
+The built-in ImageGen tool created the processor artwork. The optimized web asset is [public/chip.webp](public/chip.webp). The interface, logo, flow diagrams and lab components use local assets and code.
+
+## Generation prompt
+
+Use case: stylized-concept. Asset type: a single very wide landscape illustration to fill a premium computer architecture textbook cover banner.
+Create a beautifully crafted technical isometric illustration of ONE dimensional microprocessor seated on a pale icy blue circuit board. Think an elegant vintage Japanese engineering manual in contemporary minimal industrial design style. Exquisite precise thin dark navy drafting ink contours, layered vivid rich ultramarine cobalt blue glass and anodized blue stacked chip package, pale silver white beveled square heat spreader plate on top with a tiny engraved understated circuit motif, rows of finely drawn metallic contact pins and intricate electronic components near its base. Crisp vector-like clean shading in blues, subtle halftone and fine line hatching in shadows. Long elegant very thin periwinkle printed circuit traces with small circular terminal nodes radiating outward across a very faint technical grid on flat very light powder blue paper (#e4efff). Tiny blueprint crosshair marks. Highly designed, restrained colors, airy and luminous.
+Composition is very important: wide panoramic 2.5:1 aspect ratio. The CPU is centered horizontally and vertically, seen three-quarter view from high above, its top face a broad diamond in perspective. The processor body takes up only the middle 42% of canvas width and 68% of canvas height. Include full chip and ample low-contrast open space around it, with just thin blue traces extending all the way out to edges. No other chips. No typography, letters, numbers, watermarks, logos or labels anywhere, no UI, no border, no dark background, no photorealism, no neon glow.

@@ -1,0 +1,829 @@
+import { useState, useEffect, useRef } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Play,
+  RotateCcw,
+  Shuffle,
+  Timer,
+  X,
+} from "lucide-react";
+import {
+  questions,
+  questionById,
+  units,
+  unitName,
+  formats,
+  type Question,
+} from "@/content";
+import {
+  useStudy,
+  Heading,
+  Action,
+  CheckBox,
+  Dialog,
+  Flow,
+  Source,
+  Save,
+  ProgressBar,
+} from "./context";
+import {
+  type Session,
+  type Progress,
+  score,
+  toggled,
+  sample,
+  makeSession,
+  record,
+  correct,
+  manual,
+  submit,
+  unanswered,
+} from "./study";
+
+type Mode = Session["mode"];
+function Setup({
+  mode,
+  filter,
+  uid,
+  start,
+}: {
+  mode: Mode;
+  filter: string;
+  uid: number;
+  start: (s: Session) => void;
+}) {
+  const { s } = useStudy(),
+    mock = mode === "mock";
+  const [chosen, choose] = useState(
+    units.some((u) => u.id === uid) ? [uid] : units.map((u) => u.id),
+  );
+  const [kind, setKind] = useState("All formats");
+  const [status, setStatus] = useState(
+    filter === "missed"
+      ? "Mistakes"
+      : filter === "saved"
+        ? "Bookmarks"
+        : "All questions",
+  );
+  const [timed, setTimed] = useState(true),
+    [duration, time] = useState(30);
+  const [count, setCount] = useState(mock ? 20 : 10),
+    [random, mix] = useState(true);
+  const [query, search] = useState("");
+  const pool = questions.filter(
+    (q) =>
+      chosen.includes(q.unit) &&
+      (kind === "All formats" || q.kind === kind) &&
+      (status === "All questions" ||
+        (status === "Mistakes" && s.results[q.id]?.right === false) ||
+        (status === "Bookmarks" && s.saved.includes(q.id)) ||
+        (status === "Unanswered" && !s.results[q.id])) &&
+      (!query.trim() ||
+        q.text.toLowerCase().includes(query.trim().toLowerCase())),
+  );
+  const size = Math.min(count, pool.length);
+  function begin() {
+    start(
+      makeSession(
+        random ? sample(pool, size) : pool.slice(0, size),
+        mode,
+        mock && timed ? duration : 0,
+        Date.now(),
+      ),
+    );
+  }
+  return (
+    <>
+      <Heading
+        title={mock ? "Build a mock exam" : "Practice by topic"}
+        sub={
+          mock
+            ? "Choose the lectures and pace. Answers are saved as you go."
+            : "Check each answer as you go, with page references and explanations."
+        }
+      />
+      <div className="setup">
+        <div className="panel pad stack">
+          <div className="row spread">
+            <h3>Lecture coverage</h3>
+            <button
+              className="textlink"
+              onClick={() =>
+                choose(
+                  chosen.length === units.length ? [] : units.map((u) => u.id),
+                )
+              }
+            >
+              {chosen.length === units.length ? "Clear all" : "Select all"}
+            </button>
+          </div>
+          <div className="choices">
+            {units.map((u) => (
+              <button
+                className="selectunit"
+                key={u.id}
+                aria-pressed={chosen.includes(u.id)}
+                onClick={() => choose(toggled(chosen, u.id))}
+              >
+                <CheckBox active={chosen.includes(u.id)} />
+                <span>
+                  <small>{unitName(u.id)}</small>
+                  {u.title}
+                </span>
+                <b>{questions.filter((q) => q.unit === u.id).length}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="stack">
+          <div className="panel pad stack">
+            <h3>Session settings</h3>
+            {!mock && (
+              <>
+                <label>
+                  Choose from
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    {[
+                      "All questions",
+                      "Unanswered",
+                      "Mistakes",
+                      "Bookmarks",
+                    ].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Question format
+                  <select
+                    value={kind}
+                    onChange={(e) => setKind(e.target.value)}
+                  >
+                    {["All formats", ...formats].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {mock && (
+              <div className="tabs tight">
+                <button aria-pressed={timed} onClick={() => setTimed(true)}>
+                  <Timer size={16} />
+                  Timed
+                </button>
+                <button aria-pressed={!timed} onClick={() => setTimed(false)}>
+                  Untimed
+                </button>
+              </div>
+            )}
+            <label>
+              Questions <small>· {pool.length} available</small>
+              <input
+                type="number"
+                min="1"
+                max={pool.length || 1}
+                value={pool.length ? size || "" : ""}
+                disabled={!pool.length}
+                onChange={(e) => setCount(+e.target.value)}
+                onBlur={() =>
+                  setCount(
+                    !count ? 1 : Math.round(Math.min(count, pool.length || 1)),
+                  )
+                }
+              />
+            </label>
+            {mock && timed && (
+              <label>
+                Minutes
+                <input
+                  type="number"
+                  min="1"
+                  max="240"
+                  value={duration || ""}
+                  onChange={(e) => time(+e.target.value)}
+                />
+              </label>
+            )}
+            {!mock ? (
+              <button
+                className="row textlink"
+                onClick={() => mix(!random)}
+                aria-pressed={random}
+              >
+                <CheckBox active={random} />
+                <Shuffle size={16} />
+                Shuffle questions
+              </button>
+            ) : (
+              <small>
+                Questions are randomized across your selection.{" "}
+                {timed
+                  ? "The timer keeps running if you leave or refresh the page."
+                  : ""}
+              </small>
+            )}
+            {pool.length === 0 ? (
+              <p role="status">
+                No matching questions. Select a lecture or broaden your filters.
+              </p>
+            ) : null}
+            <button
+              className="primary wide"
+              disabled={
+                !Number.isInteger(size) ||
+                size < 1 ||
+                (mock &&
+                  timed &&
+                  (!Number.isInteger(duration) ||
+                    duration < 1 ||
+                    duration > 240))
+              }
+              onClick={begin}
+            >
+              <Play size={15} fill="currentColor" />
+              {mock ? "Start exam" : "Start practice"}
+            </button>
+            <small>
+              Original exercises based on lecture material. Written responses
+              are self-marked against a model answer.
+            </small>
+          </div>
+          {mock && s.attempts.length > 0 && (
+            <div className="panel pad stack">
+              <h3>Recent exams</h3>
+              {s.attempts.slice(0, 5).map((a) => (
+                <div className="row spread" key={a.at}>
+                  <small>{new Date(a.at).toLocaleString("en-GB")}</small>
+                  <b>
+                    {a.score} / {a.total}
+                  </b>
+                </div>
+              ))}
+            </div>
+          )}
+          {!mock && (
+            <div className="panel pad stack">
+              <label>
+                Find a specific question
+                <input
+                  type="search"
+                  placeholder="Search question text"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <details open={query.length > 0 || undefined}>
+                <summary>Browse {pool.length} questions</summary>
+                <div className="banklist">
+                  {pool.map((q) => (
+                    <button
+                      key={q.id}
+                      onClick={() =>
+                        start(makeSession([q], mode, 0, Date.now()))
+                      }
+                    >
+                      {q.text}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+function Explanation({
+  q,
+  right,
+  answer,
+}: {
+  q: Question;
+  right?: boolean;
+  answer?: string;
+}) {
+  return (
+    <div
+      role="status"
+      className={
+        "explanation stack smallgap " +
+        (right === undefined ? "" : right ? "right" : "wrong")
+      }
+    >
+      {right !== undefined && (
+        <strong className="row">
+          {right ? <Check size={18} /> : <X size={18} />}
+          {right ? "Correct" : !answer?.trim() ? "Unanswered" : "Needs review"}
+        </strong>
+      )}
+      {answer !== undefined && (
+        <p>Your answer · {answer.trim() || "Skipped"}</p>
+      )}
+      <b>
+        {manual(q) ? "Model answer" : "Answer"} · {q.answer}
+      </b>
+      <p>{q.why}</p>
+      <Source id={q.unit} p={q.p} />
+    </div>
+  );
+}
+function MarkButtons({ mark }: { mark: (r: boolean) => void }) {
+  return (
+    <div className="row wrap">
+      <button className="secondary" onClick={() => mark(false)}>
+        Needs review
+      </button>
+      <button className="primary" onClick={() => mark(true)}>
+        <Check size={17} />I got it right
+      </button>
+    </div>
+  );
+}
+function Results({
+  test,
+  reset,
+  start,
+}: {
+  test: Session;
+  reset: () => void;
+  start: (s: Session) => void;
+}) {
+  const { s, update, go } = useStudy();
+  const [all, showAll] = useState(false);
+  const missed = test.ids.filter((id) => !test.marks[id]);
+  const count = score(test);
+  const [confirm, setConfirm] = useState(false);
+  function retry() {
+    const session = makeSession(
+      missed.map(questionById),
+      "practice",
+      0,
+      Date.now(),
+    );
+    if (test.mode === "practice") start(session);
+    else {
+      update((v) => ({ ...v, practice: session }));
+      go("practice");
+    }
+  }
+  return (
+    <>
+      <div className="panel pad stack bottom">
+        <small>
+          {test.mode === "mock" ? "Mock exam" : "Practice"} complete{" "}
+          {test.deadline && test.deadline === test.ended
+            ? "· Time elapsed"
+            : ""}
+        </small>
+        <h2>
+          {Math.round((count * 100) / test.ids.length)}% · {count} of{" "}
+          {test.ids.length} correct
+        </h2>
+        <ProgressBar value={(100 * count) / test.ids.length} label="Score" />
+        <div className="row wrap">
+          <button className="primary" onClick={reset}>
+            <RotateCcw size={16} />
+            New {test.mode === "mock" ? "exam" : "session"}
+          </button>
+          {!!missed.length && (
+            <button
+              className="secondary"
+              onClick={() =>
+                test.mode === "mock" && s.practice?.phase === "answer"
+                  ? setConfirm(true)
+                  : retry()
+              }
+            >
+              Retry mistakes
+            </button>
+          )}
+        </div>
+      </div>
+      {confirm && (
+        <Dialog
+          name="Replace practice session?"
+          close={() => setConfirm(false)}
+        >
+          <p>
+            This will replace the active practice set. Marked work stays in your
+            progress.
+          </p>
+          <button className="primary" onClick={retry}>
+            Start retry
+          </button>
+        </Dialog>
+      )}
+      <div className="tabs">
+        <button aria-pressed={!all} onClick={() => showAll(false)}>
+          Mistakes · {missed.length}
+        </button>
+        <button aria-pressed={all} onClick={() => showAll(true)}>
+          All answers
+        </button>
+      </div>
+      {!all && !missed.length && (
+        <div className="panel empty">
+          <Check />
+          <h3>All answers correct</h3>
+          <p>Open All answers to revisit any explanation.</p>
+        </div>
+      )}
+      <div className="stack">
+        {(all ? test.ids : missed).map((id) => {
+          const q = questionById(id);
+          return (
+            <article className="panel pad stack" key={id}>
+              <div className="row spread">
+                <small>
+                  Question {test.ids.indexOf(id) + 1} · {q.kind}
+                </small>
+                <Save id={id} />
+              </div>
+              {q.diagram && <Flow items={q.diagram} />}
+              <h3>{q.text}</h3>
+              <Explanation
+                q={q}
+                answer={test.answers[id] ?? ""}
+                right={test.marks[id]}
+              />
+              <Action className="textlink" to={"lectures/" + q.unit}>
+                Open {unitName(q.unit)} <ArrowRight size={15} />
+              </Action>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+function Clock({ deadline }: { deadline: number }) {
+  const [now, set] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => set(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const sec = Math.max(0, Math.ceil((deadline - now) / 1000));
+  return (
+    <b className={"timer row " + (sec < 60 ? "soon" : "")} role="timer">
+      <Clock3 size={16} />
+      {String(Math.floor(sec / 60)).padStart(2, "0")}:
+      {String(sec % 60).padStart(2, "0")}
+    </b>
+  );
+}
+function Runner({
+  test,
+  reset,
+  commit,
+}: {
+  test: Session;
+  reset: () => void;
+  commit: (t: Session, action?: "grade" | "submit") => void;
+}) {
+  const { index, ids, marks, answers, mode, phase, revealed } = test,
+    id = ids[index],
+    q = questionById(id),
+    answer = answers[id] ?? "";
+  const mock = mode === "mock",
+    last = index === ids.length - 1,
+    locked = id in marks || revealed || phase === "mark";
+  const [dialog, setDialog] = useState<"submit" | "reset" | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [id, phase]);
+  const move = (index: number) => commit({ ...test, index, revealed: false });
+  function respond(value: string) {
+    if (!locked) commit({ ...test, answers: { ...answers, [id]: value } });
+  }
+  function mark(right: boolean) {
+    const graded = {
+      ...test,
+      marks: { ...marks, [id]: right },
+      revealed: false,
+    };
+    commit(graded, mock ? "submit" : "grade");
+  }
+  function check() {
+    if (!answer.trim()) return;
+    if (manual(q)) commit({ ...test, revealed: true });
+    else mark(correct(q, answer));
+  }
+  const missing = unanswered(test).length;
+  return (
+    <div className="runner stack">
+      <div className="row spread">
+        <button className="textlink" onClick={() => setDialog("reset")}>
+          <ArrowLeft size={15} />
+          {mock ? "End exam" : "Change set"}
+        </button>
+        {phase === "mark" ? (
+          <b>Self-mark written answers</b>
+        ) : test.deadline ? (
+          <Clock deadline={test.deadline} />
+        ) : (
+          <small>{mock ? "Untimed exam" : "Practice"}</small>
+        )}
+      </div>
+      <div className="panel pad stack">
+        <div className="row spread">
+          <small>
+            Question {index + 1} of {ids.length} · {q.kind}
+          </small>
+          <Save id={q.id} />
+        </div>
+        <ProgressBar
+          label="Session progress"
+          value={
+            (100 *
+              (mock && phase === "answer"
+                ? ids.length - missing
+                : Object.keys(marks).length)) /
+            ids.length
+          }
+        />
+        <Source id={q.unit} p={q.p} disabled={mock && phase === "answer"} />
+        {q.diagram && <Flow items={q.diagram} />}
+        <h2 className="prompt" tabIndex={-1} ref={heading}>
+          {q.text}
+        </h2>
+        {q.options ? (
+          <div className="stack smallgap">
+            {test.order[id].map((x, i) => (
+              <button
+                key={x}
+                disabled={locked}
+                aria-pressed={answer === x}
+                className={
+                  "option " +
+                  (locked && q.answer === x
+                    ? "right"
+                    : locked && answer === x
+                      ? "wrong"
+                      : answer === x
+                        ? "selected"
+                        : "")
+                }
+                onClick={() => respond(x)}
+              >
+                <span>{String.fromCharCode(65 + i)}</span>
+                {x}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <label>
+            Your answer
+            {manual(q) ? (
+              <textarea
+                rows={4}
+                disabled={locked}
+                value={answer}
+                placeholder="Explain in your own words"
+                onChange={(e) => respond(e.target.value)}
+              />
+            ) : (
+              <input
+                disabled={locked}
+                autoComplete="off"
+                value={answer}
+                placeholder={
+                  q.kind === "Calculation"
+                    ? "Enter a number without units"
+                    : "Enter your result"
+                }
+                onChange={(e) => respond(e.target.value)}
+                onKeyDown={(e) => {
+                  if (!mock && e.key === "Enter") check();
+                }}
+              />
+            )}
+          </label>
+        )}
+        {locked && <Explanation q={q} right={marks[id]} answer={answer} />}
+        {revealed || phase === "mark" ? (
+          <>
+            <p>Does your response include the key points?</p>
+            <MarkButtons mark={mark} />
+          </>
+        ) : (
+          <div className="row spread wrap">
+            {mock ? (
+              <>
+                <button
+                  className="secondary"
+                  disabled={index === 0}
+                  onClick={() => move(index - 1)}
+                >
+                  <ChevronLeft size={16} />
+                  Previous
+                </button>
+                <div className="row wrap">
+                  <button
+                    className={last ? "primary" : "textlink"}
+                    onClick={() => setDialog("submit")}
+                  >
+                    Submit exam
+                  </button>
+                  {!last && (
+                    <button className="primary" onClick={() => move(index + 1)}>
+                      Next <ChevronRight size={16} />
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : locked ? (
+              <>
+                <small>{score(test)} correct so far</small>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (last) {
+                      commit({ ...test, phase: "done", ended: Date.now() });
+                      window.scrollTo(0, 0);
+                    } else move(index + 1);
+                  }}
+                >
+                  {last ? "See results" : "Next question"}
+                  <ArrowRight size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="textlink" onClick={() => mark(false)}>
+                  Skip & show solution
+                </button>
+                <button
+                  className="primary"
+                  disabled={!answer.trim()}
+                  onClick={check}
+                >
+                  {manual(q) ? "Compare answer" : "Check answer"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {mock && phase === "answer" && (
+        <div className="panel pad stack">
+          <b>{missing} unanswered</b>
+          <div className="jump">
+            {ids.map((item, i) => (
+              <button
+                key={item}
+                className={
+                  i === index
+                    ? "current"
+                    : answers[item]?.trim()
+                      ? "filled"
+                      : ""
+                }
+                aria-label={
+                  "Question " +
+                  (i + 1) +
+                  (answers[item]?.trim() ? ", answered" : "")
+                }
+                onClick={() => move(i)}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {dialog && (
+        <Dialog
+          name={
+            dialog === "submit"
+              ? "Submit exam?"
+              : mock
+                ? "Discard this exam?"
+                : "Leave practice?"
+          }
+          close={() => setDialog(null)}
+        >
+          <p>
+            {dialog === "submit"
+              ? missing
+                ? missing + " unanswered questions will count as incorrect."
+                : "All questions have responses. You can review after submitting."
+              : mock
+                ? "This attempt will end without a score."
+                : "Marked answers stay in your study history."}
+          </p>
+          <div className="row">
+            <button className="secondary" onClick={() => setDialog(null)}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                if (dialog === "submit") {
+                  setDialog(null);
+                  commit(test, "submit");
+                } else reset();
+              }}
+            >
+              {dialog === "submit"
+                ? "Submit now"
+                : mock
+                  ? "Discard exam"
+                  : "Change set"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+export function Quiz({
+  mode,
+  filter,
+  part,
+}: {
+  mode: Mode;
+  filter: string;
+  part: string;
+}) {
+  const { s, update, go } = useStudy();
+  const single =
+    mode === "practice" && filter === "question"
+      ? questionById(part)
+      : undefined;
+  const [local, set] = useState<Session | null>(() =>
+    single ? makeSession([single], mode, 0, Date.now()) : null,
+  );
+
+  const custom = !!filter && !single;
+  const test = single ? local : custom ? null : s[mode];
+  function start(t: Session) {
+    if (single) set(t);
+    else {
+      update((v) => ({ ...v, [mode]: t }));
+      if (custom) go(mode);
+    }
+    window.scrollTo(0, 0);
+  }
+  function reset() {
+    if (single) go("practice");
+    else update((v) => ({ ...v, [mode]: null }));
+    window.scrollTo(0, 0);
+  }
+  function commit(t: Session, action?: "grade" | "submit") {
+    const now = Date.now();
+    function change(v: Progress) {
+      if (single)
+        return action === "grade" ? record(v, t, [t.ids[t.index]]) : v;
+      if (mode === "mock") {
+        if (v.mock?.phase === "answer" && t.deadline && now >= t.deadline)
+          return submit(v, v.mock, now);
+        if (v.mock?.phase !== t.phase) return v;
+        return action === "submit" ? submit(v, t, now) : { ...v, mock: t };
+      }
+      return {
+        ...(action === "grade" ? record(v, t, [t.ids[t.index]]) : v),
+        practice: t,
+      };
+    }
+    if (single) set(t);
+    update(change, !!action);
+  }
+  if (test)
+    return test.phase === "done" ? (
+      <Results test={test} reset={reset} start={start} />
+    ) : (
+      <Runner test={test} reset={reset} commit={commit} />
+    );
+  if (custom && s.practice?.phase === "answer")
+    return (
+      <div className="panel pad stack">
+        <h2>Practice in progress</h2>
+        <p>
+          Changing sets keeps marked answers and replaces your current question
+          list.
+        </p>
+        <div className="row wrap">
+          <Action to="practice">Resume practice</Action>
+          <button
+            className="secondary"
+            onClick={() => update((v) => ({ ...v, practice: null }))}
+          >
+            Change set
+          </button>
+        </div>
+      </div>
+    );
+  return <Setup mode={mode} filter={filter} uid={Number(part)} start={start} />;
+}
