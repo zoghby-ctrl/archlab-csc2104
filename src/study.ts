@@ -47,6 +47,12 @@ const setSchema = z
   );
 export type Session = z.infer<typeof setSchema>;
 const store = z.object({
+  backdrop: z.enum(["Aurora", "Peach", "Lagoon", "Plain"]).default("Aurora"),
+  motion: z.boolean().default(true),
+  language: z.enum(["en", "ar"]).default("en"),
+  skin: z.number().int().min(0).max(6).default(0),
+  effects: z.boolean().default(false),
+  volume: z.number().min(0).max(1).default(0.25),
   name: z.string().max(24).default(""),
   journey: journeySchema.default(newJourney),
   timer: timerSchema.default(idleTimer),
@@ -66,6 +72,12 @@ const store = z.object({
 });
 export type Progress = z.infer<typeof store>;
 export const initial: Progress = {
+  language: "en",
+  backdrop: "Aurora",
+  motion: true,
+  skin: 0,
+  effects: false,
+  volume: 0.25,
   name: "",
   journey: newJourney(),
   timer: idleTimer,
@@ -224,7 +236,12 @@ export function makeSession(
   const order = Object.fromEntries(
     qs.map((q) => [
       q.id,
-      q.kind === "True or false" ? q.options! : shuffle(q.options ?? []),
+      q.kind === "True or false" ||
+      (mode === "practice" &&
+        q.id.startsWith("review-") &&
+        q.kind === "Multiple choice")
+        ? q.options!
+        : shuffle(q.options ?? []),
     ]),
   );
   return {
@@ -244,6 +261,7 @@ export function makeSession(
 export const manual = (q: Question) =>
   q.kind === "Comparison" || q.kind === "Short answer" || q.kind === "Essay";
 export function correct(q: Question, raw: string) {
+  raw = normalizeDigits(raw);
   const norm = (t: string) =>
     t
       .trim()
@@ -267,7 +285,16 @@ export function correct(q: Question, raw: string) {
     return raw.replace(/\s/g, "") === q.answer;
   return [q.answer, ...(q.aliases ?? [])].some((a) => norm(a) === norm(raw));
 }
+export const normalizeDigits = (value: string) =>
+  value
+    .replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15))
+    .replaceAll("٫", ".")
+    .replaceAll("٪", "%");
 export const score = (s: Session) => s.ids.filter((id) => s.marks[id]).length;
+export function examGrade(right: number, total: number) {
+  const mark = (40 * right) / total;
+  return { mark, pass: mark >= 12, good: mark >= 28 };
+}
 export const unanswered = (s: Session) =>
   s.ids.filter((id) => !s.answers[id]?.trim());
 export function finish(s: Session, now: number): Session {

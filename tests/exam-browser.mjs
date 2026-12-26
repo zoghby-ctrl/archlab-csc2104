@@ -60,7 +60,7 @@ try {
   await page.goto(base);
   await page.locator(".drill-card").filter({ hasText: "Hamming code" }).click();
   await page
-    .getByText(/33 available/)
+    .getByText(/37 available/)
     .first()
     .waitFor();
   await click("Hamming worksheet");
@@ -75,9 +75,9 @@ try {
   await checkWord(["0111", "001101001111"]);
   console.log("PASS encode and correct the Lecture 8 example");
   for (const [type, n] of [
-    ["essay", 18],
-    ["compare", 33],
-    ["mcq", 63],
+    ["essay", 60],
+    ["compare", 35],
+    ["mcq", 93],
   ]) {
     await go("practice/" + type);
     await page
@@ -154,9 +154,9 @@ try {
   assert.match(await page.locator(".resultline").innerText(), /of 20 correct/);
   console.log("PASS mock with 20 prompts and seven written self-marks");
   for (const [type, n] of [
-    ["hamming", 33],
-    ["written", 51],
-    ["mcq", 63],
+    ["hamming", 37],
+    ["written", 95],
+    ["mcq", 93],
   ]) {
     await go("pack/" + type);
     await page
@@ -168,7 +168,7 @@ try {
     if (type === "mcq") {
       const letters = await page.locator(".option-key").allInnerTexts();
       assert.equal(letters.length, n);
-      assert.ok(letters.every((x) => /^[ABCD]\./.test(x)));
+      assert.ok(letters.every((x) => /^[ABCDE]\./.test(x)));
       const options = await page.locator(".printq p").allTextContents();
       const answers = await page.locator(".fullkey li > b").allTextContents();
       assert.equal(answers.length, n);

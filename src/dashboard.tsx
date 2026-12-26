@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import {
   ArrowRight,
   Columns2,
@@ -51,7 +52,8 @@ import {
   type Icon,
 } from "./context";
 import { greeting } from "./calendar";
-import { Byte, Sky } from "./byte";
+import { Sky } from "./byte";
+import { Processor } from "./processor";
 import { MissionIcon, Bolt } from "./icons";
 import { missions, completed, today, trend, rank, badges } from "./rewards";
 import { BadgeGrid } from "./profile";
@@ -79,6 +81,7 @@ const tones = [
   "amber",
 ];
 export function UnitRows({ limit = units.length }: { limit?: number }) {
+  const tr = useText();
   const { s } = useStudy();
   return (
     <div className="panel unitrows">
@@ -89,14 +92,15 @@ export function UnitRows({ limit = units.length }: { limit?: number }) {
             <Tile icon={unitIcons[i]} tone={tones[i]} />
             <span className="grow">
               <small>
-                {unitName(u.id)} <span>·</span> {u.topics.length} topics
+                {tr(unitName(u.id))} <span>·</span> {u.topics.length}{" "}
+                {tr("topics")}
               </small>
-              <strong>{u.title}</strong>
+              <strong>{tr(u.title)}</strong>
             </span>
             <span className="rowmeter">
               <ProgressBar
                 value={m.progress}
-                label={unitName(u.id) + " read"}
+                label={tr(unitName(u.id) + " read")}
               />
               <b>{m.progress}%</b>
             </span>
@@ -108,16 +112,20 @@ export function UnitRows({ limit = units.length }: { limit?: number }) {
   );
 }
 export function Explorer() {
+  const tr = useText();
   return (
     <>
       <Heading
-        title="Course lectures"
-        sub="Nine lecture files, in course order. Mark each topic as read to track your progress."
+        title={tr("Course lectures")}
+        sub={tr(
+          "Nine lecture files, in course order. Mark each topic as read to track your progress.",
+        )}
       />
       <UnitRows />
       <p className="fine">
-        Lectures 5 and 6 share one file. No Lecture 9 PDF was supplied. Page
-        links use PDF page numbers, including covers and notes.
+        {tr(
+          "Lectures 5 and 6 share one file. No Lecture 9 PDF was supplied. Page links use PDF page numbers, including covers and notes.",
+        )}
       </p>
     </>
   );
@@ -170,6 +178,7 @@ function coaching(s: Progress, now: number) {
 }
 
 function Welcome() {
+  const tr = useText();
   const { s, now, focus } = useStudy(),
     m = metrics(s);
   const exam = s.mock && s.mock.phase !== "done";
@@ -194,26 +203,27 @@ function Welcome() {
     <section className="welcome">
       <div className="scene" aria-hidden="true">
         <Sky />
-        <div className="pilot">
-          <Byte mood={all ? "joy" : m.missed ? "kind" : "wave"} />
-        </div>
+        <Processor mood={all ? "joy" : m.missed ? "kind" : "wave"} />
       </div>
       <div className="welcome-copy">
         <div className="subject">
-          <GraduationCap size={18} /> CSC2104 <i /> Computer Architecture
+          <GraduationCap size={18} /> {tr("CSC2104")} <i />{" "}
+          {tr("Computer Architecture")}
         </div>
         <h2 className={s.name.length > 10 ? "longname" : ""}>
-          {greeting(now, s.name.length > 10 ? s.name.split(/\s+/)[0] : s.name)}
+          {tr(
+            greeting(now, s.name.length > 10 ? s.name.split(/\s+/)[0] : s.name),
+          )}
         </h2>
-        <p>{coaching(s, now)}</p>
+        <p>{tr(coaching(s, now))}</p>
         <div className="hero-actions">
           <Action to={to}>
-            {cta}
+            {tr(cta)}
             <ArrowRight size={18} />
           </Action>
           <button className="secondary" onClick={focus}>
             <Headphones size={17} />
-            Focus mode
+            {tr("Focus mode")}
           </button>
         </div>
       </div>
@@ -222,6 +232,7 @@ function Welcome() {
 }
 
 function Missions() {
+  const tr = useText();
   const { s, now } = useStudy();
   const counts = today(s.journey, now),
     done = completed(counts);
@@ -233,10 +244,11 @@ function Missions() {
   return (
     <section className="panel mission-board">
       <div className="board-title">
-        <h2>Today’s missions</h2>
+        <h2>{tr("Today’s missions")}</h2>
         <span className={"countcap" + (done === 3 ? " complete" : "")}>
           {done === 3 ? <Check size={15} /> : null}
-          {done} / 3 done
+          {done}
+          {tr("/ 3 done")}
         </span>
       </div>
       <div className="goals">
@@ -255,7 +267,7 @@ function Missions() {
             >
               <MissionIcon index={i} />
               <span className="goal-content">
-                <strong>{title}</strong>
+                <strong>{tr(title)}</strong>
                 <span className="goal-progress">
                   <span className="meter">
                     <i style={{ width: (current / target) * 100 + "%" }} />
@@ -267,7 +279,7 @@ function Missions() {
               </span>
               <span className="bounty">
                 {complete ? <CheckCircle2 size={16} /> : <Bolt />}
-                {complete ? "Earned" : "+" + bonus + " XP"}
+                {tr(complete ? "Earned" : "+" + bonus + " XP")}
               </span>
               <ChevronRight className="chev" size={17} />
             </Action>
@@ -279,6 +291,7 @@ function Missions() {
 }
 
 function Gauge({ percent }: { percent: number }) {
+  const tr = useText();
   const angle = -100 + percent * 2;
   return (
     <div
@@ -324,22 +337,23 @@ function Gauge({ percent }: { percent: number }) {
           {percent}
           <span>%</span>
         </strong>
-        <small>Overall mastery</small>
+        <small>{tr("Overall mastery")}</small>
       </div>
     </div>
   );
 }
 function Readiness() {
+  const tr = useText();
   const { s, now } = useStudy(),
     m = metrics(s);
   const [info, show] = useState(false);
   return (
     <section className="panel readiness">
       <div className="board-title">
-        <h2>Exam readiness</h2>
+        <h2>{tr("Exam readiness")}</h2>
         <button
           className="iconbtn"
-          aria-label="How readiness works"
+          aria-label={tr("How readiness works")}
           onClick={() => show(true)}
         >
           <Info size={18} />
@@ -351,48 +365,53 @@ function Readiness() {
           <strong>
             {m.read} <span>/ {cards.length}</span>
           </strong>
-          <small>Topics read</small>
+          <small>{tr("Topics read")}</small>
         </div>
         <div>
           <strong>
             {m.right} <span>/ {questions.length}</span>
           </strong>
-          <small>Questions correct</small>
+          <small>{tr("Questions correct")}</small>
         </div>
       </div>
       <div className="exam-strip">
         <CalendarDays size={16} />
-        <span>Dec 28, 2026</span>
-        <b>{leftText(daysLeft(now))}</b>
+        <span>{tr("Dec 28, 2026")}</span>
+        <b>{tr(leftText(daysLeft(now)))}</b>
       </div>
       {info && (
-        <Dialog name="Exam readiness" close={() => show(false)}>
+        <Dialog name={tr("Exam readiness")} close={() => show(false)}>
           <p>
-            You’ve answered{" "}
+            {tr("You’ve answered")}{" "}
             <b>
-              {m.right} of {questions.length}
+              {m.right} {tr("of")} {questions.length}
             </b>{" "}
-            questions correctly on your latest marked attempts. That’s{" "}
-            {m.mastery}% of the full practice bank.
+            {tr("questions correctly on your latest marked attempts. That’s")}{" "}
+            {m.mastery}
+            {tr("% of the full practice bank.")}
           </p>
           <p>
-            {m.tried
-              ? m.tried +
-                " tried · " +
-                m.missed +
-                " to revisit · " +
-                (questions.length - m.tried) +
-                " untried."
-              : "Try a question to start measuring your recall."}{" "}
-            Self-marked work counts. XP and time spent studying have no effect
-            on this measure.
+            {tr(
+              m.tried
+                ? m.tried +
+                    " tried · " +
+                    m.missed +
+                    " to revisit · " +
+                    (questions.length - m.tried) +
+                    " untried."
+                : "Try a question to start measuring your recall.",
+            )}{" "}
+            {tr(
+              "Self-marked work counts. XP and time spent studying have no effect on this measure.",
+            )}
           </p>
           <p>
-            This tracks your coverage of the practice bank. Your actual exam may
-            cover different material.
+            {tr(
+              "This tracks your coverage of the practice bank. Your actual exam may cover different material.",
+            )}
           </p>
           <Action to="path">
-            See lecture progress <ArrowRight size={16} />
+            {tr("See lecture progress")} <ArrowRight size={16} />
           </Action>
         </Dialog>
       )}
@@ -401,6 +420,7 @@ function Readiness() {
 }
 
 function WeakAreas() {
+  const tr = useText();
   const { s, now } = useStudy();
   const priority = priorities(s, now).filter(
     (u) => u.hard || u.missed || u.due,
@@ -410,9 +430,11 @@ function WeakAreas() {
     <section className="panel weak-box">
       <div className="board-title">
         <h2>
-          {priority.some((p) => p.missed || p.hard)
-            ? "Weak areas"
-            : "Due for review"}
+          {tr(
+            priority.some((p) => p.missed || p.hard)
+              ? "Weak areas"
+              : "Due for review",
+          )}
         </h2>
         <Target size={21} />
       </div>
@@ -427,9 +449,9 @@ function WeakAreas() {
           className="weak-item"
         >
           <span>
-            {unitName(p.u.id)} · {p.u.title}
+            {tr(unitName(p.u.id))} · {tr(p.u.title)}
           </span>
-          <b>{p.reason}</b>
+          <b>{tr(p.reason)}</b>
           <ChevronRight size={17} />
         </Action>
       ))}
@@ -438,6 +460,7 @@ function WeakAreas() {
 }
 
 function QuickStudy() {
+  const tr = useText();
   const { s, now } = useStudy();
   const due = cards.filter(
     (c) => !s.reviews[c.id] || s.reviews[c.id].due <= now,
@@ -468,14 +491,14 @@ function QuickStudy() {
   ];
   return (
     <section>
-      <Heading title="Quick study" />
+      <Heading title={tr("Quick study")} />
       <div className="quick">
         {tools.map(([path, Icon, tone, label, desc]) => (
           <Action key={path} to={path} className="panel quickcard">
             <Tile icon={Icon} tone={tone} />
             <ArrowUpRight size={18} className="chev" />
-            <strong>{label}</strong>
-            <small>{desc}</small>
+            <strong>{tr(label)}</strong>
+            <small>{tr(desc)}</small>
           </Action>
         ))}
       </div>
@@ -484,6 +507,7 @@ function QuickStudy() {
 }
 
 function Steps() {
+  const tr = useText();
   const { s } = useStudy(),
     next = nextTopic(s);
   return (
@@ -506,9 +530,9 @@ function Steps() {
             <span className="medallion">
               <Icon size={23} />
             </span>
-            <small>{shortNames[i]}</small>
+            <small>{tr(shortNames[i])}</small>
             <span className="sr-only">
-              {unitName(u.id)} · {m.read} of {m.total} read
+              {tr(unitName(u.id))} · {m.read} {tr("of")} {m.total} {tr("read")}
             </span>
           </Action>
         );
@@ -517,11 +541,16 @@ function Steps() {
   );
 }
 function ExamPractice() {
+  const tr = useText();
   const icons = [Columns2, Binary, PenLine, ListChecks];
   return (
     <section className="priority-tools">
-      <Heading title="Exam practice">
-        <More to="mock/exam">Mixed mock</More>
+      <Heading title={tr("Exam practice")}>
+        <div className="row wrap">
+          <More to="practice/draw">{tr("Draw & explain")}</More>
+          <More to="practice/review">{tr("Full review · 57")}</More>
+          <More to="mock/exam">{tr("Mixed mock")}</More>
+        </div>
       </Heading>
       <div className="quick">
         {prioritiesForExam.map(({ key, label }, i) => {
@@ -539,8 +568,10 @@ function ExamPractice() {
                 tone={["violet", "green", "amber", "blue"][i]}
               />
               <span>
-                <strong>{label}</strong>
-                <small>{count} questions</small>
+                <strong>{tr(label)}</strong>
+                <small>
+                  {count} {tr("questions")}
+                </small>
               </span>
               <ChevronRight size={16} className="chev" />
             </Action>
@@ -551,6 +582,7 @@ function ExamPractice() {
   );
 }
 export function Home() {
+  const tr = useText();
   return (
     <div className="dashboard">
       <Welcome />
@@ -562,8 +594,8 @@ export function Home() {
       <WeakAreas />
       <section className="panel route-board">
         <div className="board-title">
-          <h2>Learning path</h2>
-          <More to="path">View path</More>
+          <h2>{tr("Learning path")}</h2>
+          <More to="path">{tr("View path")}</More>
         </div>
         <Steps />
       </section>
@@ -573,6 +605,7 @@ export function Home() {
 }
 
 export function Path({ uid }: { uid: number }) {
+  const tr = useText();
   const { s, now, profile } = useStudy();
   const [chosen, choose] = useState(
     units.find((u) => u.id === uid)?.id ?? nextTopic(s).unit,
@@ -588,15 +621,15 @@ export function Path({ uid }: { uid: number }) {
   return (
     <>
       <Heading
-        title="Your learning path"
-        sub={
+        title={tr("Your learning path")}
+        sub={tr(
           cleared +
-          " of 9 lectures complete · Study every topic to earn a check. Start anywhere."
-        }
+            " of 9 lectures complete · Study every topic to earn a check. Start anywhere.",
+        )}
       >
         <Action to={nextRoute(s)}>
           <BookOpen size={17} />
-          Continue studying
+          {tr("Continue studying")}
         </Action>
       </Heading>
       <div className="map-grid">
@@ -630,10 +663,10 @@ export function Path({ uid }: { uid: number }) {
                   >
                     <span className="grow">
                       <small>
-                        {unitName(u.id)} · {m.read}/{m.total} topics{" "}
-                        {done ? "· Complete" : ""}
+                        {tr(unitName(u.id))} · {m.read}/{m.total} {tr("topics")}{" "}
+                        {tr(done ? "· Complete" : "")}
                       </small>
-                      <strong>{u.title}</strong>
+                      <strong>{tr(u.title)}</strong>
                     </span>
                     <span>{m.progress}%</span>
                     <ChevronRight className="chev" size={17} />
@@ -641,7 +674,7 @@ export function Path({ uid }: { uid: number }) {
                   {open && (
                     <div className="path-info">
                       <ProgressBar
-                        label={unitName(u.id) + " read"}
+                        label={tr(unitName(u.id) + " read")}
                         value={m.progress}
                       />
                       <div className="topic-links">
@@ -658,23 +691,25 @@ export function Path({ uid }: { uid: number }) {
                               ) : (
                                 <span>{c.index + 1}</span>
                               )}
-                              {c.title}
+                              {tr(c.title)}
                               <ChevronRight size={15} className="chev" />
                             </Action>
                           ))}
                       </div>
                       <p>
-                        {improved ??
-                          m.right +
-                            " of " +
-                            count +
-                            " questions correct · " +
-                            m.missed +
-                            " to revisit"}
+                        {tr(
+                          improved ??
+                            m.right +
+                              " of " +
+                              count +
+                              " questions correct · " +
+                              m.missed +
+                              " to revisit",
+                        )}
                       </p>
                       <div className="row wrap">
                         <Action to={locationFor(s, u.id)}>
-                          {done ? "Revisit" : "Study"} lecture
+                          {tr(done ? "Revisit" : "Study")} {tr("lecture")}
                         </Action>
                         <Action
                           to={
@@ -685,7 +720,7 @@ export function Path({ uid }: { uid: number }) {
                           }
                           className="secondary"
                         >
-                          {m.missed ? "Retry mistakes" : "Practice"}
+                          {tr(m.missed ? "Retry mistakes" : "Practice")}
                         </Action>
                       </div>
                     </div>
@@ -700,23 +735,25 @@ export function Path({ uid }: { uid: number }) {
             <div className="row">
               <Trophy size={22} />
               <strong>
-                Level {r.level} · {r.title}
+                {tr("Level")} {r.level} · {tr(r.title)}
               </strong>
             </div>
-            <ProgressBar label="Level progress" value={r.pct} />
+            <ProgressBar label={tr("Level progress")} value={r.pct} />
             <small>
-              {r.total.toLocaleString()} XP ·{" "}
-              {r.next
-                ? r.next.min - r.total + " to " + r.next.title
-                : "Top level"}
+              {r.total.toLocaleString()} {tr("XP ·")}{" "}
+              {tr(
+                r.next
+                  ? r.next.min - r.total + " to " + r.next.title
+                  : "Top level",
+              )}
             </small>
             <button className="textlink" onClick={profile}>
-              How to earn XP <ArrowRight size={16} />
+              {tr("How to earn XP")} <ArrowRight size={16} />
             </button>
           </section>
           <section className="panel awards">
             <div className="board-title">
-              <h2>Achievements</h2>
+              <h2>{tr("Achievements")}</h2>
               <small>
                 {list.filter((x) => x.done).length} / {list.length}
               </small>
@@ -724,12 +761,14 @@ export function Path({ uid }: { uid: number }) {
             <BadgeGrid />
           </section>
           <div className="panel rank-panel">
-            <b>Today’s progress</b>
+            <b>{tr("Today’s progress")}</b>
             <p>
-              {completed(today(s.journey, now))} of 3 missions complete. A fresh
-              set starts at midnight in Cairo.
+              {completed(today(s.journey, now))}{" "}
+              {tr(
+                "of 3 missions complete. A fresh set starts at midnight in Cairo.",
+              )}
             </p>
-            <More to="home">View missions</More>
+            <More to="home">{tr("View missions")}</More>
           </div>
         </div>
       </div>

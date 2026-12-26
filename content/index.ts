@@ -4,6 +4,9 @@ import { memory, memoryQuestions } from "./memory";
 import { systems, systemQuestions } from "./systems";
 import { written } from "./written";
 import { codingDrills } from "./coding-drills";
+import { review } from "./review";
+import { drawings } from "./drawings";
+export { review };
 import type { Prompt, Question } from "./model";
 export * from "./model";
 export const units = [...foundations, isa, ...memory, ...systems];
@@ -13,11 +16,13 @@ const bank: Record<number, Prompt[]> = {
   ...memoryQuestions,
   ...systemQuestions,
 };
-export const questions: Question[] = units.flatMap(({ id: unit }) =>
-  [...bank[unit], ...written[unit], ...(unit === 8 ? codingDrills : [])].map(
-    (q, i) => ({ ...q, id: "q" + unit + "-" + i, unit }),
-  ),
-);
+export const questions: Question[] = units
+  .flatMap(({ id: unit }) =>
+    [...bank[unit], ...written[unit], ...(unit === 8 ? codingDrills : [])].map(
+      (q, i) => ({ ...q, id: "q" + unit + "-" + i, unit }),
+    ),
+  )
+  .concat(review, drawings);
 export const cards = units.flatMap((u) =>
   u.topics.map(([p, title, front, back, detail], i) => ({
     p,

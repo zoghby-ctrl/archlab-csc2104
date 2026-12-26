@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const { outputFiles } = buildSync({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client"; import App from "./app/page";import "./app/style.css";import "./app/journey.css";import "./app/drills.css"; createRoot(document.getElementById("root")).render(<App/>);',
+      'import {createRoot} from "react-dom/client"; import App from "./app/page";import "./app/style.css";import "./app/journey.css";import "./app/drills.css";import "./app/study.css"; createRoot(document.getElementById("root")).render(<App/>);',
     loader: "tsx",
     resolveDir: process.cwd(),
   },
@@ -21,6 +21,17 @@ const { outputFiles } = buildSync({
     "process.env.NODE_ENV": '"production"',
     "process.env.NEXT_PUBLIC_BASE_PATH": '""',
     "process.env.NEXT_PUBLIC_HAS_SLIDES": '"false"',
+    "process.env.NEXT_PUBLIC_SOUND_DATA": JSON.stringify(
+      JSON.stringify(
+        Object.fromEntries(
+          ["cafe", "orbit", "chime", "success"].map((key) => [
+            key,
+            "data:audio/mpeg;base64," +
+              readFileSync("public/" + key + ".mp3").toString("base64"),
+          ]),
+        ),
+      ),
+    ),
   },
 });
 const code = outputFiles.find((f) => f.path.endsWith(".js")).text;

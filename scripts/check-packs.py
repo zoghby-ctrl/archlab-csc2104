@@ -2,7 +2,7 @@
 from pathlib import Path
 import re, pymupdf as pdf
 import sys
-for size, n in [('revision',27), ('full',236), ('hamming',33), ('written',51), ('mcq',63)]:
+for size, n in [('revision',27), ('full',333), ('hamming',37), ('written',95), ('mcq',93)]:
     path=Path('output/pdf/CSC2104-'+size+'.pdf') if len(sys.argv)==1 else Path(sys.argv[1])/(size+'.pdf')
     doc=pdf.open(path)
     texts=[p.get_text() for p in doc]

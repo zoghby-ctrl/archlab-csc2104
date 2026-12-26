@@ -319,7 +319,7 @@ async function verify() {
     printBackground: true,
   });
   await click(/^Full /);
-  assert.equal(await page.locator(".printq").count(), 236);
+  assert.equal(await page.locator(".printq").count(), 333);
   await page.pdf({
     path: "output/pdf/CSC2104-full.pdf",
     format: "A4",

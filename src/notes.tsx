@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -18,6 +19,7 @@ import {
   units,
   citation,
   questions,
+  review,
   questionById,
   cardById,
   type Unit,
@@ -29,7 +31,6 @@ import {
   Heading,
   Save,
   Source,
-  Flow,
   ProgressBar,
   CheckBox,
   More,
@@ -37,9 +38,12 @@ import {
 import { toggled, metrics, priorities, locationFor } from "./study";
 import { studyTopic } from "./rewards";
 import { isHamming } from "@/content/priorities";
-import { ContrastTable, HammingSheet } from "./models";
+import { ContrastTable, HammingSheet, EccFlow, Drawing } from "./models";
+import { drawings } from "@/content/drawings";
+import { topicAids } from "@/content/topics";
 
 export function Comparison({ u }: { u: Unit }) {
+  const tr = useText();
   const [, head, ...rows] = u.table;
   return (
     <div className="tablewrap">
@@ -47,7 +51,7 @@ export function Comparison({ u }: { u: Unit }) {
         <thead>
           <tr>
             {head.map((x, i) => (
-              <th key={i}>{x}</th>
+              <th key={i}>{tr(x)}</th>
             ))}
           </tr>
         </thead>
@@ -55,40 +59,42 @@ export function Comparison({ u }: { u: Unit }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((x, j) => (
-                <td key={j}>{x}</td>
+                <td key={j}>{tr(x)}</td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-      {u.tableNote && <small>{u.tableNote}</small>}
+      {u.tableNote && <small>{tr(u.tableNote)}</small>}
     </div>
   );
 }
 function Summary({ u }: { u: Unit }) {
+  const tr = useText();
   return (
     <div className="stack">
-      <p>{u.recap[1]}</p>
+      <p>{tr(u.recap[1])}</p>
       <Source id={u.id} p={u.recap[0]} />
-      <h3>Reference sheet</h3>
+      <h3>{tr("Reference sheet")}</h3>
       {u.rules.map(([p, r]) => (
         <div key={r} className="formula">
-          {r}
+          {tr(r)}
           <Source id={u.id} p={p} />
         </div>
       ))}
       <div className="callout">
         <strong>
           <Lightbulb size={18} />
-          Watch for this
+          {tr("Watch for this")}
         </strong>
-        <p>{u.trap[1]}</p>
+        <p>{tr(u.trap[1])}</p>
         <Source id={u.id} p={u.trap[0]} />
       </div>
     </div>
   );
 }
 export function Lesson({ u, index }: { u: Unit; index: number }) {
+  const tr = useText();
   const { s, update, go } = useStudy();
   const [tab, setTab] = useState("Topics");
   const list = cards.filter((c) => c.unit === u.id),
@@ -123,29 +129,29 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
     <>
       <Action className="textlink back" to="lectures">
         <ArrowLeft size={15} />
-        All lectures
+        {tr("All lectures")}
       </Action>
       <Heading
-        title={u.title}
-        sub={
+        title={tr(u.title)}
+        sub={tr(
           unitName(u.id) +
-          "  ·  " +
-          u.pages +
-          " PDF pages  ·  " +
-          m.read +
-          " of " +
-          m.total +
-          " topics read"
-        }
+            "  ·  " +
+            u.pages +
+            " PDF pages  ·  " +
+            m.read +
+            " of " +
+            m.total +
+            " topics read",
+        )}
       >
         <div className="row wrap">
           <Action to={"flashcards/" + u.id} className="secondary">
             <SquareStack size={16} />
-            Cards
+            {tr("Cards")}
           </Action>
           <Action to={"practice/unit/" + u.id}>
             <NotebookPen size={16} />
-            Practice
+            {tr("Practice")}
           </Action>
         </div>
       </Heading>
@@ -156,14 +162,14 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
             aria-pressed={label === tab}
             onClick={() => setTab(label)}
           >
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>
       <div className="lesson">
         <div className="panel outline">
-          <b>Lecture outline</b>
-          <ProgressBar value={m.progress} label="Topics read" />
+          <b>{tr("Lecture outline")}</b>
+          <ProgressBar value={m.progress} label={tr("Topics read")} />
           {list.map((c, i) => (
             <button
               key={c.id}
@@ -178,13 +184,13 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
               ) : (
                 <span>{i + 1}</span>
               )}
-              {c.title}
+              {tr(c.title)}
             </button>
           ))}
         </div>
         <select
           className="mobileoutline"
-          aria-label="Lecture topic"
+          aria-label={tr("Lecture topic")}
           value={tab === "Topics" ? t.index : ""}
           onChange={(e) => {
             setTab("Topics");
@@ -192,12 +198,12 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
           }}
         >
           <option disabled value="">
-            Choose topic
+            {tr("Choose topic")}
           </option>
           {list.map((c, i) => (
             <option value={i} key={i}>
-              {i + 1}. {c.title}
-              {s.read.includes(c.id) ? " ✓" : ""}
+              {i + 1}. {tr(c.title)}
+              {tr(s.read.includes(c.id) ? " ✓" : "")}
             </option>
           ))}
         </select>
@@ -208,20 +214,16 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
                 <Source id={u.id} p={t.p} />
                 <Save id={t.id} />
               </div>
-              <h2>{t.front}</h2>
-              <p className="lead">{t.back}</p>
-              <p>{t.detail}</p>
-              <div className="flowbox">
-                <div className="row spread">
-                  <b>Lecture diagram</b>
-                  <Source id={u.id} p={u.flow[0]} />
-                </div>
-                <Flow items={u.flow.slice(1) as string[]} />
-              </div>
+              <h2>{tr(t.front)}</h2>
+              <p className="lead">{tr(t.back)}</p>
+              <p>{tr(t.detail)}</p>
+              <TopicVisual id={t.id} />
               <div className="row spread wrap">
-                <More to={"flashcards/" + u.id}>Review with flashcards</More>
+                <More to={"flashcards/" + u.id}>
+                  {tr("Review with flashcards")}
+                </More>
                 {[3, 4, 5, 7, 8, 10].includes(u.id) && (
-                  <More to={"lab/" + u.id}>Try the simulation</More>
+                  <More to={"lab/" + u.id}>{tr("Try the simulation")}</More>
                 )}
               </div>
               <div className="row spread wrap">
@@ -231,23 +233,25 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
                   aria-pressed={read}
                 >
                   <CheckBox active={read} />
-                  {read ? "Marked as read" : "Mark as read"}
+                  {tr(read ? "Marked as read" : "Mark as read")}
                 </button>
                 <div className="row">
                   <button
                     className="secondary"
-                    aria-label="Previous topic"
+                    aria-label={tr("Previous topic")}
                     disabled={!index}
                     onClick={() => change(index - 1)}
                   >
                     <ChevronLeft size={18} />
                   </button>
                   <button className="primary" onClick={() => mark(true)}>
-                    {index === list.length - 1
-                      ? "Finish & review"
-                      : read
-                        ? "Next topic"
-                        : "Read & next"}
+                    {tr(
+                      index === list.length - 1
+                        ? "Finish & review"
+                        : read
+                          ? "Next topic"
+                          : "Read & next",
+                    )}
                     <ChevronRight size={16} />
                   </button>
                 </div>
@@ -256,51 +260,108 @@ export function Lesson({ u, index }: { u: Unit; index: number }) {
           ) : tab === "Comparison" ? (
             <>
               <Source id={u.id} p={u.table[0]} />
-              <h2>{u.title}</h2>
+              <h2>{tr(u.title)}</h2>
               <Comparison u={u} />
               <button
                 className="textlink"
                 onClick={() => setTab("Worked example")}
               >
-                Worked example <ArrowRight size={16} />
+                {tr("Worked example")} <ArrowRight size={16} />
               </button>
             </>
           ) : tab === "Worked example" ? (
             <>
               <Source id={u.id} p={u.example[0]} />
-              <small>Supplementary walkthrough</small>
-              <h2>{u.example[1]}</h2>
+              <small>{tr("Supplementary walkthrough")}</small>
+              <h2>{tr(u.example[1])}</h2>
               <ol>
                 {u.example.slice(2).map((x, i) => (
-                  <li key={i}>{x}</li>
+                  <li key={i}>{tr(String(x))}</li>
                 ))}
               </ol>
               <button className="textlink" onClick={() => setTab("Summary")}>
-                Exam summary <ArrowRight size={16} />
+                {tr("Exam summary")} <ArrowRight size={16} />
               </button>
             </>
           ) : (
             <>
-              <h2>Exam summary</h2>
+              <h2>{tr("Exam summary")}</h2>
               <Summary u={u} />
-              {units[position + 1] && (
+              <div className="stack smallgap">
+                <h3>{tr("Revisit a topic")}</h3>
+                {list.map((c) => (
+                  <button
+                    className="review-topic"
+                    key={c.id}
+                    onClick={() => {
+                      setTab("Topics");
+                      change(c.index);
+                    }}
+                  >
+                    <CheckBox active={s.read.includes(c.id)} />
+                    {tr(c.title)}
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </div>
+              {units[position + 1] ? (
                 <More to={locationFor(s, units[position + 1].id)}>
-                  Next lecture
+                  {tr("Next lecture")}
                 </More>
+              ) : (
+                <More to="final">{tr("Final-night review")}</More>
               )}
             </>
           )}
         </article>
       </div>
       <p className="fine">
-        Notes paraphrase the lectures. Diagrams, walkthroughs and study tips are
-        teaching aids. Select a citation to find the matching page in the
-        lecture PDF. Page numbers include covers and notes.
+        {tr(
+          "Notes paraphrase the lectures. Diagrams, walkthroughs and study tips are teaching aids. Select a citation to find the matching page in the lecture PDF. Page numbers include covers and notes.",
+        )}
       </p>
     </>
   );
 }
+function TopicVisual({ id }: { id: string }) {
+  const tr = useText();
+  const { s } = useStudy();
+  const v = topicAids[id];
+  const sketch = drawings.find((q) => q.id === "draw-" + id);
+  return (
+    <figure className="topic-visual" data-topic={id}>
+      <figcaption>{s.language === "ar" ? v.title : v.name}</figcaption>
+      {sketch?.figure ? (
+        <Drawing figure={sketch.figure} />
+      ) : v.steps ? (
+        <ol dir="ltr" className="topic-steps">
+          {v.steps.map((label, i) => (
+            <li key={i}>
+              <small>{i + 1}</small>
+              {tr(label)}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <dl dir="ltr" className="topic-pairs">
+          {v.pairs.map(([k, val]) => (
+            <div key={k}>
+              <dt>{tr(k)}</dt>
+              <dd>{val}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {sketch && (
+        <Action to={"practice/question/" + sketch.id} className="textlink">
+          {tr("Practice this drawing")} <ArrowRight size={15} />
+        </Action>
+      )}
+    </figure>
+  );
+}
 export function FinalNight() {
+  const tr = useText();
   const { s, now, update } = useStudy(),
     order = priorities(s, now);
   const [tab, setTab] = useState("Checklist");
@@ -308,18 +369,20 @@ export function FinalNight() {
   return (
     <>
       <Heading
-        title="Final-night review"
-        sub="Start with missed questions and difficult cards, then fill gaps in your reading."
+        title={tr("Final-night review")}
+        sub={tr(
+          "Start with missed questions and difficult cards, then fill gaps in your reading.",
+        )}
       >
         <Action className="secondary" to="pack">
           <Printer size={18} />
-          Revision pack
+          {tr("Revision pack")}
         </Action>
       </Heading>
       <div className="tabs">
         {["Checklist", "Reference sheet", "Common traps"].map((x) => (
           <button key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>
-            {x}
+            {tr(x)}
           </button>
         ))}
       </div>
@@ -328,10 +391,10 @@ export function FinalNight() {
           <div className="row reviewprogress">
             <ProgressBar
               value={(100 * count) / units.length}
-              label="Checklist"
+              label={tr("Checklist")}
             />
             <b>
-              {count} of {units.length} reviewed
+              {count} {tr("of")} {units.length} {tr("reviewed")}
             </b>
           </div>
           <div className="stack">
@@ -361,10 +424,11 @@ export function FinalNight() {
                     </button>
                     <div className="stack smallgap grow">
                       <small>
-                        {unitName(u.id)} · {active ? "Reviewed" : reason}
+                        {tr(unitName(u.id))} ·{" "}
+                        {tr(active ? "Reviewed" : reason)}
                       </small>
-                      <h3>{u.title}</h3>
-                      <p>{u.recap[1]}</p>
+                      <h3>{tr(u.title)}</h3>
+                      <p>{tr(u.recap[1])}</p>
                       <div className="row spread wrap">
                         <Source id={u.id} p={u.recap[0]} />
                         <More
@@ -378,11 +442,13 @@ export function FinalNight() {
                                 : locationFor(s, u.id)
                           }
                         >
-                          {missed
-                            ? "Retry mistakes"
-                            : hard || due
-                              ? "Study cards"
-                              : "Read notes"}
+                          {tr(
+                            missed
+                              ? "Retry mistakes"
+                              : hard || due
+                                ? "Study cards"
+                                : "Read notes",
+                          )}
                         </More>
                       </div>
                     </div>
@@ -395,11 +461,11 @@ export function FinalNight() {
         <div className="stack">
           {units.map((u) => (
             <div key={u.id} className="panel pad stack smallgap">
-              <h3>{u.title}</h3>
+              <h3>{tr(u.title)}</h3>
               {(tab === "Common traps" ? [u.trap] : u.rules).map(
                 ([p, text]) => (
                   <div key={text} className="formula">
-                    {text}
+                    {tr(text)}
                     <Source id={u.id} p={p} />
                   </div>
                 ),
@@ -412,6 +478,7 @@ export function FinalNight() {
   );
 }
 export function Results({ ids }: { ids: string[] }) {
+  const tr = useText();
   return (
     <div className="results">
       {ids.map((id) => {
@@ -429,7 +496,8 @@ export function Results({ ids }: { ids: string[] }) {
               }
             >
               <small>
-                {citation((c || q).unit, (c || q).p)} · {c ? "Topic" : q.kind}
+                {tr(citation((c || q).unit, (c || q).p))} ·{" "}
+                {tr(c ? "Topic" : q.kind)}
               </small>
               <strong>{c ? c.title : q.text}</strong>
             </Action>
@@ -441,12 +509,13 @@ export function Results({ ids }: { ids: string[] }) {
   );
 }
 export function Bookmarks() {
+  const tr = useText();
   const { s } = useStudy();
   return (
     <>
       <Heading
-        title="Saved for later"
-        sub="Return to a topic or try a saved question again."
+        title={tr("Saved for later")}
+        sub={tr("Return to a topic or try a saved question again.")}
       />
       {s.saved.length ? (
         <>
@@ -454,7 +523,7 @@ export function Bookmarks() {
             <div className="row wrap bottom">
               <Action to="practice/saved" className="secondary">
                 <NotebookPen size={17} />
-                Practice saved questions
+                {tr("Practice saved questions")}
               </Action>
             </div>
           )}
@@ -463,13 +532,15 @@ export function Bookmarks() {
       ) : (
         <div className="panel empty">
           <Bookmark size={34} />
-          <h3>No bookmarks yet</h3>
+          <h3>{tr("No bookmarks yet")}</h3>
           <p>
-            Use the bookmark on a topic, flashcard or question to save it here.
+            {tr(
+              "Use the bookmark on a topic, flashcard or question to save it here.",
+            )}
           </p>
           <Action to="lectures">
             <BookOpen size={18} />
-            Browse lectures
+            {tr("Browse lectures")}
           </Action>
         </div>
       )}
@@ -478,17 +549,22 @@ export function Bookmarks() {
 }
 function printOptions(q: Question) {
   const options = [...(q.options ?? [])];
-  return q.kind === "True or false" ? options : options.sort();
+  return q.kind === "True or false" ||
+    (q.id.startsWith("review-") && q.kind === "Multiple choice")
+    ? options
+    : options.sort();
 }
 function PrintQuestion({ q }: { q: Question }) {
+  const tr = useText();
   return (
     <div className="printq">
-      <b>{q.text}</b> <small>{citation(q.unit, q.p)}</small>
+      <b>{tr(q.text)}</b> <small>{tr(citation(q.unit, q.p))}</small>
+      {q.id === "review-51" && <EccFlow />}
       {q.diagram && <p>{q.diagram.join(" → ")}</p>}
       {q.options && (
         <p>
           {printOptions(q)
-            .map((x, i) => String.fromCharCode(65 + i) + ".\u00a0" + x)
+            .map((x, i) => String.fromCharCode(65 + i) + ".\u00a0" + tr(x))
             .join("     ")}
         </p>
       )}
@@ -496,8 +572,11 @@ function PrintQuestion({ q }: { q: Question }) {
   );
 }
 export function Pack({ start = "" }: { start?: string }) {
+  const tr = useText();
   const [set, select] = useState(
-    ["full", "written", "hamming", "mcq"].includes(start) ? start : "core",
+    ["full", "written", "hamming", "mcq", "review"].includes(start)
+      ? start
+      : "core",
   );
   const full = set !== "core";
   const written = questions.filter(
@@ -506,112 +585,137 @@ export function Pack({ start = "" }: { start?: string }) {
   const coding = questions.filter(isHamming);
   const choices = questions.filter((q) => q.kind === "Multiple choice");
   const qs =
-    set === "mcq"
-      ? choices
-      : set === "written"
-        ? written
-        : set === "hamming"
-          ? coding
-          : full
-            ? questions
-            : units.flatMap((u) => {
-                const pool = questions.filter((q) => q.unit === u.id);
-                return [
-                  pool.find((q) => q.kind === "Diagram")!,
-                  pool.find(
-                    (q) => q.kind === "Calculation" || q.kind === "Trace",
-                  )!,
-                  pool.find((q) => q.kind === "Comparison")!,
-                ];
-              });
+    set === "review"
+      ? review
+      : set === "mcq"
+        ? choices
+        : set === "written"
+          ? written
+          : set === "hamming"
+            ? coding
+            : full
+              ? questions
+              : units.flatMap((u) => {
+                  const pool = questions.filter((q) => q.unit === u.id);
+                  return [
+                    pool.find((q) => q.kind === "Diagram")!,
+                    pool.find(
+                      (q) => q.kind === "Calculation" || q.kind === "Trace",
+                    )!,
+                    pool.find((q) => q.kind === "Comparison")!,
+                  ];
+                });
   return (
     <>
       <div className="noprint">
         <Heading
-          title="Printable revision pack"
-          sub="Choose a question set, then print or save as PDF. The answer key starts on a separate page."
+          title={tr("Printable revision pack")}
+          sub={tr(
+            "Choose a question set, then print or save as PDF. The answer key starts on a separate page.",
+          )}
         >
           <button className="primary" onClick={() => window.print()}>
             <Printer size={17} />
-            Print / Save PDF
+            {tr("Print / Save PDF")}
           </button>
         </Heading>
         <div className="tabs">
           <button aria-pressed={!full} onClick={() => select("core")}>
-            Core · 27 questions
+            {tr("Core · 27 questions")}
+          </button>
+          <button
+            aria-pressed={set === "review"}
+            onClick={() => select("review")}
+          >
+            {tr("Full review · 57")}
           </button>
           <button
             aria-pressed={set === "written"}
             onClick={() => select("written")}
           >
-            Comparisons & essays · {written.length}
+            {tr("Comparisons & essays ·")} {written.length}
           </button>
           <button
             aria-pressed={set === "hamming"}
             onClick={() => select("hamming")}
           >
-            Hamming · {coding.length}
+            {tr("Hamming ·")} {coding.length}
           </button>
           <button aria-pressed={set === "mcq"} onClick={() => select("mcq")}>
-            MCQs · {choices.length}
+            {tr("MCQs ·")} {choices.length}
           </button>
           <button aria-pressed={set === "full"} onClick={() => select("full")}>
-            Full · {questions.length} questions
+            {tr("Full ·")} {questions.length} {tr("questions")}
           </button>
         </div>
       </div>
       <div className="paper panel">
         <h2>
-          {set === "mcq"
-            ? "Multiple-choice practice"
-            : set === "written"
-              ? "Comparisons and essays"
-              : set === "hamming"
-                ? "Hamming code"
-                : "Computer Architecture"}
+          {tr(
+            set === "review"
+              ? "Full review"
+              : set === "mcq"
+                ? "Multiple-choice practice"
+                : set === "written"
+                  ? "Comparisons and essays"
+                  : set === "hamming"
+                    ? "Hamming code"
+                    : "Computer Architecture",
+          )}
         </h2>
         <p>
-          ECU · CSC2104 ·{" "}
-          {set === "mcq"
-            ? "Choose one answer for each question. Check the key after finishing."
-            : "Revision notes and original practice exercises"}
+          {tr("ECU · CSC2104 ·")}{" "}
+          {tr(
+            set === "mcq"
+              ? "Choose one answer for each question. Check the key after finishing."
+              : "Revision and practice exercises",
+          )}
         </p>
-        {set === "mcq" ? null : set === "hamming" ? (
+        {set === "review" || set === "mcq" ? null : set === "hamming" ? (
           <HammingSheet />
         ) : (
           units.map((u) => (
             <section key={u.id}>
               <h3>
-                {unitName(u.id)} · {u.title}
+                {tr(unitName(u.id))} · {tr(u.title)}
               </h3>
               {u.topics.map(([p, t, , a]) => (
                 <p key={t}>
-                  <b>{t}. </b>
-                  {a} <small>{citation(u.id, p)}</small>
+                  <b>{tr(t)}. </b>
+                  {tr(a)} <small>{tr(citation(u.id, p))}</small>
                 </p>
               ))}
               <Comparison u={u} />
-              <small>{citation(u.id, u.table[0])}</small>
+              <small>{tr(citation(u.id, u.table[0]))}</small>
               {u.rules.map(([p, text]) => (
                 <p key={text}>
-                  <b>{text}</b> <small>{citation(u.id, p)}</small>
+                  <b>{tr(text)}</b> <small>{tr(citation(u.id, p))}</small>
                 </p>
               ))}
               <p>
-                Study tip · {u.trap[1]}{" "}
-                <small>{citation(u.id, u.trap[0])}</small>
+                {tr("Study tip ·")} {tr(u.trap[1])}{" "}
+                <small>{tr(citation(u.id, u.trap[0]))}</small>
               </p>
               <div className="pack-example">
                 <p>
-                  <b>Worked application · {u.example[1]}</b>{" "}
-                  <small>{citation(u.id, u.example[0])}</small>
+                  <b>
+                    {tr("Worked application ·")} {tr(u.example[1])}
+                  </b>{" "}
+                  <small>{tr(citation(u.id, u.example[0]))}</small>
                 </p>
-                <p>{u.example.slice(2).join(" ")}</p>
+                <p>
+                  {u.example
+                    .slice(2)
+                    .map((x) => tr(String(x)))
+                    .join(" ")}
+                </p>
               </div>
             </section>
           ))
         )}
-        <h2 className={set === "mcq" ? "" : "pagebreak"}>Practice questions</h2>
+        <h2 className={set === "review" || set === "mcq" ? "" : "pagebreak"}>
+          {tr("Practice questions")}
+        </h2>
         <ol className={full ? "fullquestions" : "corequestions"}>
           {qs.map((q) => (
             <li key={q.id}>
@@ -619,7 +723,7 @@ export function Pack({ start = "" }: { start?: string }) {
             </li>
           ))}
         </ol>
-        <h2 className="pagebreak">Answer key</h2>
+        <h2 className="pagebreak">{tr("Answer key")}</h2>
         <ol
           className={
             set === "mcq" ? "fullkey mcq-key" : full ? "fullkey" : "corekey"
@@ -634,10 +738,12 @@ export function Pack({ start = "" }: { start?: string }) {
                 </>
               ) : q.kind === "Essay" ? (
                 <>
-                  <span>{q.answer} </span>
+                  {q.figure && <Drawing figure={q.figure} />}
+                  <span>{tr(q.answer)} </span>
                   {set === "written" && (
                     <p>
-                      <b>Check your response</b> · {q.criteria?.join(" · ")}
+                      <b>{tr("Check your response")}</b> ·{" "}
+                      {q.criteria?.map(tr).join(" · ")}
                     </p>
                   )}
                 </>
@@ -652,12 +758,12 @@ export function Pack({ start = "" }: { start?: string }) {
                         .{" "}
                       </span>
                     )}
-                    {q.answer}
+                    {tr(q.answer)}
                   </b>
                   {q.answer.endsWith(".") ? " " : " · "}
                 </>
               )}
-              {q.why} <small>{citation(q.unit, q.p)}</small>
+              {tr(q.why)} <small>{tr(citation(q.unit, q.p))}</small>
             </li>
           ))}
         </ol>

@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { hamming, syndrome } from "@/content/hamming";
 export { hamming, syndrome } from "@/content/hamming";
 import { Cache, Registers } from "./more-labs";
@@ -26,10 +27,11 @@ function Step({
   max: number;
   set: (x: number) => void;
 }) {
+  const tr = useText();
   return (
     <div className="row wrap">
       <button
-        aria-label="Previous step"
+        aria-label={tr("Previous step")}
         className="secondary"
         disabled={n === 1}
         onClick={() => set(n - 1)}
@@ -41,16 +43,17 @@ function Step({
         disabled={n === max}
         onClick={() => set(n + 1)}
       >
-        Next step <ChevronRight size={17} />
+        {tr("Next step")} <ChevronRight size={17} />
       </button>
       <button className="secondary" onClick={() => set(1)}>
         <RotateCcw size={15} />
-        Reset
+        {tr("Reset")}
       </button>
     </div>
   );
 }
 function Pipeline() {
+  const tr = useText();
   const [n, set] = useState(3),
     [overlap, mode] = useState(true),
     [cycle, step] = useState(3);
@@ -59,10 +62,11 @@ function Pipeline() {
   return (
     <>
       <Source id={3} p="24-28" />
-      <h2>Follow the pipeline</h2>
+      <h2>{tr("Follow the pipeline")}</h2>
       <p>
-        Each instruction needs five one-cycle stages. Compare the same stream
-        with and without overlap. Assume no stalls.
+        {tr(
+          "Each instruction needs five one-cycle stages. Compare the same stream with and without overlap. Assume no stalls.",
+        )}
       </p>
       <div className="row spread wrap">
         <div className="tabs tight">
@@ -73,7 +77,7 @@ function Pipeline() {
               step(1);
             }}
           >
-            Pipelined
+            {tr("Pipelined")}
           </button>
           <button
             aria-pressed={!overlap}
@@ -82,11 +86,11 @@ function Pipeline() {
               step(1);
             }}
           >
-            Sequential
+            {tr("Sequential")}
           </button>
         </div>
         <label>
-          Instructions{" "}
+          {tr("Instructions")}{" "}
           <select
             value={n}
             onChange={(e) => {
@@ -102,15 +106,18 @@ function Pipeline() {
       </div>
       <div
         className="pipeline"
-        aria-label="Current pipeline stage by instruction"
+        aria-label={tr("Current pipeline stage by instruction")}
       >
         <b />{" "}
         {stages.map((x) => (
-          <b key={x}>{x}</b>
+          <b key={x}>{tr(x)}</b>
         ))}
         {Array.from({ length: n }, (_, i) => (
           <div key={i} className="pipelineRow">
-            <b>I{i + 1}</b>
+            <b>
+              {tr("I")}
+              {i + 1}
+            </b>
             {stages.map((x, j) => {
               const at = i * (overlap ? 1 : 5) + j + 1;
               return (
@@ -128,15 +135,16 @@ function Pipeline() {
       </div>
       <div className="row spread wrap">
         <b>
-          Cycle {cycle} / {total}
+          {tr("Cycle")} {cycle} / {total}
         </b>
         <span aria-live="polite">
-          {completed} complete · {((5 * n) / total).toFixed(2)}× speedup
+          {completed} {tr("complete ·")} {((5 * n) / total).toFixed(2)}
+          {tr("× speedup")}
         </span>
       </div>
       <input
         type="range"
-        aria-label="Cycle"
+        aria-label={tr("Cycle")}
         min={1}
         max={total}
         value={cycle}
@@ -144,15 +152,17 @@ function Pipeline() {
       />
       <Step n={cycle} set={step} max={total} />
       <div className="formula">
-        {overlap ? "5 + " + (n - 1) : n + " × 5"} = {total} cycles.{" "}
-        {overlap
-          ? "The first instruction still needs five cycles."
-          : "Each instruction waits until the previous one finishes."}
+        {tr(overlap ? "5 + " + (n - 1) : n + " × 5")} = {total} {tr("cycles.")}{" "}
+        {tr(
+          overlap
+            ? "The first instruction still needs five cycles."
+            : "Each instruction waits until the previous one finishes.",
+        )}
       </div>
       <div className="legend">
         {stages.map((x, i) => (
           <p key={x}>
-            <b>{x}</b> {descriptions[i]}
+            <b>{tr(x)}</b> {tr(descriptions[i])}
           </p>
         ))}
       </div>
@@ -160,6 +170,7 @@ function Pipeline() {
   );
 }
 function Hamming() {
+  const tr = useText();
   const [data, set] = useState("00111001"),
     [flip, toggle] = useState(0);
   const values = hamming(data),
@@ -169,12 +180,13 @@ function Hamming() {
   return (
     <>
       <Source id={8} p="25-33" />
-      <h2>Find a single-bit error</h2>
+      <h2>{tr("Find a single-bit error")}</h2>
       <p>
-        Build a 12-bit even-parity word from eight data bits. Change the data
-        first, then flip one encoded bit to simulate a transmission error.
+        {tr(
+          "Build a 12-bit even-parity word from eight data bits. Change the data first, then flip one encoded bit to simulate a transmission error.",
+        )}
       </p>
-      <b>Data word · D1 is on the right</b>
+      <b>{tr("Data word · D1 is on the right")}</b>
       <div className="bits data">
         {data.split("").map((v, i) => (
           <button
@@ -189,7 +201,7 @@ function Hamming() {
           </button>
         ))}
       </div>
-      <b>Encoded word · positions 1, 2, 4 and 8 hold checks</b>
+      <b>{tr("Encoded word · positions 1, 2, 4 and 8 hold checks")}</b>
       <div className="bits">
         {positions.map((p) => (
           <button
@@ -206,23 +218,27 @@ function Hamming() {
         ))}
       </div>
       <div className="callout" aria-live="polite">
-        <h3>Syndrome {s.toString(2).padStart(4, "0")}</h3>
+        <h3>
+          {tr("Syndrome")} {s.toString(2).padStart(4, "0")}
+        </h3>
         <p>
-          {s
-            ? "Position " +
-              s +
-              " is wrong. " +
-              ([1, 2, 4, 8].includes(s)
-                ? "This is a check bit. The data is unchanged."
-                : "This is D" +
-                  ([3, 5, 6, 7, 9, 10, 11, 12].indexOf(s) + 1) +
-                  ". Invert it to recover the data.")
-            : "No error detected. Try flipping position 6 to reproduce the lecture example."}
+          {tr(
+            s
+              ? "Position " +
+                  s +
+                  " is wrong. " +
+                  ([1, 2, 4, 8].includes(s)
+                    ? "This is a check bit. The data is unchanged."
+                    : "This is D" +
+                      ([3, 5, 6, 7, 9, 10, 11, 12].indexOf(s) + 1) +
+                      ". Invert it to recover the data.")
+              : "No error detected. Try flipping position 6 to reproduce the lecture example.",
+          )}
         </p>
       </div>
       <div className="row wrap">
         <button className="primary" disabled={!flip} onClick={() => toggle(0)}>
-          Correct bit
+          {tr("Correct bit")}
         </button>
         <button
           className="secondary"
@@ -231,12 +247,13 @@ function Hamming() {
             toggle(0);
           }}
         >
-          Reset example
+          {tr("Reset example")}
         </button>
       </div>
       <p>
-        XOR the indices of all positions holding a 1. The check bits cancel the
-        original data contribution. A single flip leaves just its position.
+        {tr(
+          "XOR the indices of all positions holding a 1. The check bits cancel the original data contribution. A single flip leaves just its position.",
+        )}
       </p>
     </>
   );
@@ -300,6 +317,7 @@ const transfers = [
   },
 ];
 function Transfer() {
+  const tr = useText();
   const [mode, select] = useState(2),
     [n, step] = useState(1);
   const { states } = transfers[mode],
@@ -307,8 +325,8 @@ function Transfer() {
   return (
     <>
       <Source id={10} p="14-31" />
-      <h2>Read a block from a device</h2>
-      <p>Switch methods and trace who waits and who moves the data.</p>
+      <h2>{tr("Read a block from a device")}</h2>
+      <p>{tr("Switch methods and trace who waits and who moves the data.")}</p>
       <div className="tabs tight">
         {transfers.map((x, i) => (
           <button
@@ -319,32 +337,35 @@ function Transfer() {
               step(1);
             }}
           >
-            {x.label}
+            {tr(x.label)}
           </button>
         ))}
       </div>
       <div className="transfer" key={mode + "-" + n}>
-        <b>{x[0]}</b>
+        <b>{tr(x[0])}</b>
         <ArrowRight size={25} />
-        <b>{x[1]}</b>
+        <b>{tr(x[1])}</b>
       </div>
       <div aria-live="polite">
         <b>
-          Step {n} / {states.length}
+          {tr("Step")} {n} / {states.length}
         </b>
-        <p>{x[2]}</p>
+        <p>{tr(x[2])}</p>
       </div>
       <Step n={n} max={states.length} set={step} />
       <div className="formula">
-        For four words in this model, the CPU copies{" "}
-        {mode === 2
-          ? "zero words. It sets up the block and handles completion."
-          : "all four words."}
+        {tr("For four words in this model, the CPU copies")}{" "}
+        {tr(
+          mode === 2
+            ? "zero words. It sets up the block and handles completion."
+            : "all four words.",
+        )}
       </div>
     </>
   );
 }
 function Address() {
+  const tr = useText();
   const [a, set] = useState(20),
     [r, reg] = useState(4),
     [mode, select] = useState(2);
@@ -364,13 +385,14 @@ function Address() {
   return (
     <>
       <Source id={5} p="35-41" />
-      <h2>Find the operand</h2>
+      <h2>{tr("Find the operand")}</h2>
       <p>
-        Change the mode to see when a field supplies a value and when it points
-        to another location. This example uses a small simulated memory.
+        {tr(
+          "Change the mode to see when a field supplies a value and when it points to another location. This example uses a small simulated memory.",
+        )}
       </p>
       <label>
-        Addressing mode
+        {tr("Addressing mode")}
         <select value={mode} onChange={(e) => select(+e.target.value)}>
           {[
             "Immediate",
@@ -387,7 +409,7 @@ function Address() {
         </select>
       </label>
       <label>
-        Field A · {a}
+        {tr("Field A ·")} {a}
         <input
           type="range"
           min={0}
@@ -397,7 +419,7 @@ function Address() {
         />
       </label>
       <label>
-        Register contents · {r}
+        {tr("Register contents ·")} {r}
         <input
           type="range"
           min={0}
@@ -408,12 +430,13 @@ function Address() {
       </label>
       <Flow items={steps} />
       <div className="formula" aria-live="polite">
-        Operand = {value} · Data-memory reads ={" "}
-        {mode === 2 ? 2 : ea === null ? 0 : 1}
+        {tr("Operand =")} {value}
+        {tr("· Data-memory reads =")} {mode === 2 ? 2 : ea === null ? 0 : 1}
       </div>
       <p>
-        Memory values for this exercise follow M[x] = (2x + 5) mod 100. A
-        program fetch is excluded from the read count.
+        {tr(
+          "Memory values for this exercise follow M[x] = (2x + 5) mod 100. A program fetch is excluded from the read count.",
+        )}
       </p>
     </>
   );
@@ -425,6 +448,7 @@ export function Labs({
   unit: number;
   solve?: boolean;
 }) {
+  const tr = useText();
   const codes = [3, 4, 5, 7, 8, 10];
   const [workbook, show] = useState(solve);
   const [tab, set] = useState(Math.max(0, codes.indexOf(unit)));
@@ -433,8 +457,10 @@ export function Labs({
   return (
     <div className="runner">
       <Heading
-        title="Interactive diagrams"
-        sub="Supplementary simulations based on the lecture models. Change one variable and predict the result."
+        title={tr("Interactive diagrams")}
+        sub={tr(
+          "Supplementary simulations based on the lecture models. Change one variable and predict the result.",
+        )}
       />
       <div className="tabs">
         {[
@@ -446,7 +472,7 @@ export function Labs({
           "I/O transfer",
         ].map((x, i) => (
           <button key={x} aria-pressed={tab === i} onClick={() => set(i)}>
-            {x}
+            {tr(x)}
           </button>
         ))}
       </div>
@@ -454,15 +480,17 @@ export function Labs({
         {codes[tab] === 8 && (
           <div className="tabs tight">
             <button aria-pressed={!workbook} onClick={() => show(false)}>
-              Simulator
+              {tr("Simulator")}
             </button>
             <button aria-pressed={workbook} onClick={() => show(true)}>
-              Worksheet
+              {tr("Worksheet")}
             </button>
           </div>
         )}
         {codes[tab] === 8 && workbook ? <Worksheet /> : <Lab />}
-        <More to={"practice/unit/" + codes[tab]}>Practice this lecture</More>
+        <More to={"practice/unit/" + codes[tab]}>
+          {tr("Practice this lecture")}
+        </More>
       </article>
     </div>
   );

@@ -7,6 +7,7 @@ export const formats = [
   "Diagram",
   "Calculation",
   "Trace",
+  "Completion",
 ] as const;
 export type Kind = (typeof formats)[number];
 export type Ref = number | string;
@@ -18,6 +19,7 @@ export type Prompt = {
   why: string;
   options?: string[];
   diagram?: string[];
+  figure?: string;
   aliases?: string[];
   criteria?: string[];
   contrast?: { pair: [string, string]; rows: [string, string, string][] };
@@ -122,8 +124,10 @@ export const diagram = (
 export const unitName = (id: number) =>
   id === 5 ? "Lectures 5–6" : "Lecture " + id;
 export const citation = (id: number, p: Ref) =>
-  unitName(id) +
-  " · " +
-  (typeof p === "number" ? "p. " : "pp. ") +
-  String(p).replace("-", "–");
+  p === "extra"
+    ? "Supplementary"
+    : unitName(id) +
+      " · " +
+      (typeof p === "number" ? "p. " : "pp. ") +
+      String(p).replace("-", "–");
 export const bounds = (p: Ref) => String(p).split("-").map(Number);

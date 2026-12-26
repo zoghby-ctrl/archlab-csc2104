@@ -68,18 +68,28 @@ test("Source coverage, ranges and rendered pages", () => {
       verify(row[0]);
     const qs = questions.filter((q) => q.unit === u.id);
     assert.ok(qs.length >= (u.id === 5 ? 30 : 15));
-    for (const q of qs) verify(q.p);
+    for (const q of qs) {
+      if (q.p === "extra") assert.match(q.id, /^review-(7|8|16|17|18|54|56)$/);
+      else verify(q.p);
+    }
   }
 });
 test("Every question is unique, cited and gradable", () => {
-  assert.equal(questions.length, 236);
+  assert.equal(questions.length, 333);
   assert.equal(new Set(questions.map((q) => q.text)).size, questions.length);
-  assert.equal(new Set([...questions, ...cards].map((q) => q.id)).size, 296);
+  assert.equal(new Set([...questions, ...cards].map((q) => q.id)).size, 393);
   assert.deepEqual(new Set(questions.map((q) => q.kind)), new Set(formats));
   for (const q of questions) {
     assert.ok(q.text && q.why && q.answer);
     if (q.options) {
-      assert.equal(q.options.length, q.kind === "True or false" ? 2 : 4, q.id);
+      if (q.kind === "Completion")
+        assert.ok([2, 3, 8].includes(q.options.length));
+      else
+        assert.equal(
+          q.options.length,
+          q.kind === "True or false" ? 2 : q.id === "review-1" ? 5 : 4,
+          q.id,
+        );
       assert.equal(new Set(q.options).size, q.options.length);
       assert.ok(q.options.includes(q.answer));
     }

@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { Source } from "./context";
@@ -25,6 +26,7 @@ export function renames(n: number) {
   return { map, rows };
 }
 export function Registers() {
+  const tr = useText();
   const [n, set] = useState(0);
   const { map, rows } = renames(n);
   const notes = [
@@ -37,34 +39,42 @@ export function Registers() {
   return (
     <>
       <Source id={4} p="16-21" />
-      <h2>Track a register alias table</h2>
+      <h2>{tr("Track a register alias table")}</h2>
       <p>
-        Read both source tags before assigning a new destination. Step through
-        the lecture sequence and watch what happens when r3 is written twice.
+        {tr(
+          "Read both source tags before assigning a new destination. Step through the lecture sequence and watch what happens when r3 is written twice.",
+        )}
       </p>
       <table className="mono">
         <thead>
           <tr>
-            <th>Program order</th>
-            <th>Physical registers</th>
+            <th>{tr("Program order")}</th>
+            <th>{tr("Physical registers")}</th>
           </tr>
         </thead>
         <tbody>
           {code.map(({ op, dest, left, right }, i) => (
             <tr key={op} className={i === n - 1 ? "selected" : ""}>
               <td>
-                {op} r{dest}, r{left}, r{right}
+                {op} {tr("r")}
+                {dest}
+                {tr(", r")}
+                {left}
+                {tr(", r")}
+                {right}
               </td>
               <td>
-                {rows[i]
-                  ? op +
-                    " P" +
-                    rows[i].next +
-                    ", P" +
-                    rows[i].left +
-                    ", P" +
-                    rows[i].right
-                  : "—"}
+                {tr(
+                  rows[i]
+                    ? op +
+                        " P" +
+                        rows[i].next +
+                        ", P" +
+                        rows[i].left +
+                        ", P" +
+                        rows[i].right
+                    : "—",
+                )}
               </td>
             </tr>
           ))}
@@ -73,7 +83,10 @@ export function Registers() {
       <div className="alias">
         {[3, 4, 8].map((r) => (
           <div key={r} className={rows[n - 1]?.dest === r ? "selected" : ""}>
-            r{r} → P{map[r]}
+            {tr("r")}
+            {r}
+            {tr("→ P")}
+            {map[r]}
           </div>
         ))}
       </div>
@@ -83,7 +96,7 @@ export function Registers() {
       <div className="row wrap">
         <button
           className="secondary"
-          aria-label="Previous instruction"
+          aria-label={tr("Previous instruction")}
           disabled={!n}
           onClick={() => set(n - 1)}
         >
@@ -94,11 +107,11 @@ export function Registers() {
           disabled={n === 4}
           onClick={() => set(n + 1)}
         >
-          Rename next <ChevronRight size={16} />
+          {tr("Rename next")} <ChevronRight size={16} />
         </button>
         <button className="secondary" onClick={() => set(0)}>
           <RotateCcw size={15} />
-          Reset
+          {tr("Reset")}
         </button>
       </div>
     </>
@@ -115,6 +128,7 @@ export function cacheTrace(sequence: number[], width: number) {
   return { reads, resident, hits: reads.filter((r) => r.hit).length };
 }
 export function Cache() {
+  const tr = useText();
   const [width, set] = useState(4),
     [seq, change] = useState<number[]>([]);
   const { resident, hits, reads } = cacheTrace(seq, width),
@@ -122,14 +136,14 @@ export function Cache() {
   return (
     <>
       <Source id={7} p="25-28" />
-      <h2>Predict a cache hit</h2>
+      <h2>{tr("Predict a cache hit")}</h2>
       <p>
-        Start with an empty cache. Request words 8, 9 and 8, then try a
-        different block size. This model has room for every block shown, so
-        nothing is evicted.
+        {tr(
+          "Start with an empty cache. Request words 8, 9 and 8, then try a different block size. This model has room for every block shown, so nothing is evicted.",
+        )}
       </p>
       <label>
-        Words per block
+        {tr("Words per block")}
         <select
           value={width}
           onChange={(e) => {
@@ -142,7 +156,7 @@ export function Cache() {
           ))}
         </select>
       </label>
-      <b>Main memory · select a word to read</b>
+      <b>{tr("Main memory · select a word to read")}</b>
       <div className="wordgrid">
         {Array.from({ length: 16 / width }, (_, i) => (
           <div key={i} className={resident.has(i * width) ? "incache" : ""}>
@@ -159,37 +173,41 @@ export function Cache() {
           </div>
         ))}
       </div>
-      <small>Blue groups are in cache. The selected word is solid blue.</small>
+      <small>
+        {tr("Blue groups are in cache. The selected word is solid blue.")}
+      </small>
       <div className="formula" aria-live="polite">
-        {!last
-          ? "Select an address to fetch its containing block."
-          : last.hit
-            ? "Hit. Word " +
-              last.word +
-              " is already in cache. No lower-level read is needed."
-            : "Miss. Load " +
-              (width === 1
-                ? "word " + last.start
-                : "words " + last.start + "–" + (last.start + width - 1)) +
-              " and deliver word " +
-              last.word +
-              "."}
+        {tr(
+          !last
+            ? "Select an address to fetch its containing block."
+            : last.hit
+              ? "Hit. Word " +
+                last.word +
+                " is already in cache. No lower-level read is needed."
+              : "Miss. Load " +
+                (width === 1
+                  ? "word " + last.start
+                  : "words " + last.start + "–" + (last.start + width - 1)) +
+                " and deliver word " +
+                last.word +
+                ".",
+        )}
       </div>
       <div className="row spread wrap">
         <strong>
-          {hits} {hits === 1 ? "hit" : "hits"} · {seq.length - hits}{" "}
-          {seq.length - hits === 1 ? "miss" : "misses"}
+          {hits} {tr(hits === 1 ? "hit" : "hits")} · {seq.length - hits}{" "}
+          {tr(seq.length - hits === 1 ? "miss" : "misses")}
         </strong>
         <button className="secondary" onClick={() => change([])}>
           <RotateCcw size={16} />
-          Reset cache
+          {tr("Reset cache")}
         </button>
       </div>
       {seq.length > 0 && (
         <div className="row wrap">
           {reads.slice(-10).map((r, i) => (
             <span key={i}>
-              {r.word} <small>{r.hit ? "hit" : "miss"}</small>
+              {r.word} <small>{tr(r.hit ? "hit" : "miss")}</small>
             </span>
           ))}
         </div>

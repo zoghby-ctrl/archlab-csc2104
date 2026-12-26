@@ -1,5 +1,27 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
+const notices = [
+  "react",
+  "react-dom",
+  "next",
+  "three",
+  "lucide-react",
+  "zod",
+  "@fontsource-variable/inter",
+].map((name) => {
+  const dir = join(
+    process.env.ARCHLAB_WORKSPACE || process.cwd(),
+    "node_modules",
+    name,
+  );
+  const license = name === "next" ? "license.md" : "LICENSE";
+  return name + "\n\n" + readFileSync(join(dir, license), "utf8");
+});
+writeFileSync(
+  "out/licenses.txt",
+  [readFileSync("LICENSE", "utf8"), ...notices].join("\n\n"),
+);
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const publicBuild = Boolean(basePath || process.env.GITHUB_ACTIONS);
 if (publicBuild) {
@@ -9,6 +31,10 @@ if (publicBuild) {
     "icon-512.png",
     "logo.svg",
     "manifest.webmanifest",
+    "orbit.mp3",
+    "cafe.mp3",
+    "chime.mp3",
+    "success.mp3",
   ]);
   const extra = readdirSync("public").filter((name) => !allowed.has(name));
   if (extra.length || existsSync("out/slides")) {
@@ -26,7 +52,7 @@ const files = readdirSync("out", { recursive: true, withFileTypes: true })
   )
   .filter(
     (f) =>
-      /\.(js|css|woff2|webp|png|svg|webmanifest)$/.test(f) &&
+      /\.(js|css|woff2|webp|png|svg|webmanifest|mp3)$/.test(f) &&
       !f.endsWith("/sw.js"),
   )
   .sort();

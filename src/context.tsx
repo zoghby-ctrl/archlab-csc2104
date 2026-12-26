@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import {
   createContext,
   useContext,
@@ -83,34 +84,36 @@ export function Source({
   p: Ref;
   disabled?: boolean;
 }) {
+  const tr = useText();
   const { open } = useStudy();
   const label = citation(id, p);
-  return disabled ? (
-    <span className="source">{label}</span>
+  return disabled || p === "extra" ? (
+    <span className="source">{tr(label)}</span>
   ) : (
     <button
       className="source"
-      title={
+      title={tr(
         hasSlides
           ? "Open original PDF page"
-          : "Find this page in your lecture PDF"
-      }
+          : "Find this page in your lecture PDF",
+      )}
       onClick={() => open({ unit: id, n: bounds(p)[0] })}
     >
       <Files size={14} />
-      {label}
+      {tr(label)}
     </button>
   );
 }
 export function Save({ id }: { id: string }) {
+  const tr = useText();
   const { s, update, notice } = useStudy();
   const marked = s.saved.includes(id);
   return (
     <button
       className={"iconbtn save " + (marked ? "active" : "")}
-      aria-label={marked ? "Remove bookmark" : "Bookmark"}
+      aria-label={tr(marked ? "Remove bookmark" : "Bookmark")}
       aria-pressed={marked}
-      title={marked ? "Remove bookmark" : "Bookmark"}
+      title={tr(marked ? "Remove bookmark" : "Bookmark")}
       onClick={() => {
         update((v) => ({ ...v, saved: toggled(v.saved, id) }));
         notice(marked ? "Bookmark removed" : "Saved to bookmarks");
@@ -121,12 +124,13 @@ export function Save({ id }: { id: string }) {
   );
 }
 export function Flow({ items }: { items: string[] }) {
+  const tr = useText();
   return (
     <div className="flow">
       {items.map((x, i) => (
         <span key={i}>
-          {i > 0 && <ArrowRight size={16} aria-label="then" />}
-          <b>{x}</b>
+          {i > 0 && <ArrowRight size={16} aria-label={tr("then")} />}
+          <b>{tr(x)}</b>
         </span>
       ))}
     </div>
@@ -139,10 +143,11 @@ export function ProgressBar({
   value: number;
   label: string;
 }) {
+  const tr = useText();
   return (
     <div
       role="progressbar"
-      aria-label={label}
+      aria-label={tr(label)}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
@@ -161,11 +166,12 @@ export function Heading({
   sub?: string;
   children?: ReactNode;
 }) {
+  const tr = useText();
   return (
     <div className="heading">
       <div>
-        <h2>{title}</h2>
-        {sub && <p>{sub}</p>}
+        <h2>{tr(title)}</h2>
+        {sub && <p>{tr(sub)}</p>}
       </div>
       {children}
     </div>
@@ -189,6 +195,7 @@ export function Dialog({
   children: ReactNode;
   style?: string;
 }) {
+  const tr = useText();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -203,7 +210,7 @@ export function Dialog({
   }, []);
   return (
     <dialog
-      aria-label={name}
+      aria-label={tr(name)}
       className={style}
       ref={ref}
       onCancel={(e) => {
@@ -216,8 +223,8 @@ export function Dialog({
     >
       <div className="dialogbody">
         <div className="row spread">
-          <h2>{name}</h2>
-          <button aria-label="Close" className="iconbtn" onClick={close}>
+          <h2>{tr(name)}</h2>
+          <button aria-label={tr("Close")} className="iconbtn" onClick={close}>
             <X size={20} />
           </button>
         </div>
@@ -235,6 +242,7 @@ function PdfReference({
   page: Page;
   close: () => void;
 }) {
+  const tr = useText();
   const u = unitById(unit);
   const [file, setFile] = useState(() => selectedPdfs.get(unit));
   const [error, setError] = useState("");
@@ -252,11 +260,12 @@ function PdfReference({
     setError("");
   }
   return (
-    <Dialog name={citation(unit, n)} close={close}>
+    <Dialog name={tr(citation(unit, n))} close={close}>
       <div>
-        <h3>{u.title}</h3>
+        <h3>{tr(u.title)}</h3>
         <p>
-          Page {n} of {u.pages}, counting the cover as page 1.
+          {tr("Page")} {n} {tr("of")} {u.pages}
+          {tr(", counting the cover as page 1.")}
         </p>
       </div>
       {file ? (
@@ -264,7 +273,7 @@ function PdfReference({
           <div className="row spread">
             <small>{file.name}</small>
             <button className="textlink" onClick={clear}>
-              Disconnect
+              {tr("Disconnect")}
             </button>
           </div>
           <a
@@ -273,19 +282,22 @@ function PdfReference({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open PDF at page {n} <ArrowRight size={18} />
+            {tr("Open PDF at page")} {n} <ArrowRight size={18} />
           </a>
-          <small>If your PDF viewer starts at the cover, go to page {n}.</small>
+          <small>
+            {tr("If your PDF viewer starts at the cover, go to page")} {n}.
+          </small>
         </>
       ) : (
         <>
           <p>
-            Choose your copy of <b>{title}</b> to open this citation. The file
-            stays on your device and is available here until you reload or close
-            this tab.
+            {tr("Choose your copy of")} <b>{tr(title)}</b>{" "}
+            {tr(
+              "to open this citation. The file stays on your device and is available here until you reload or close this tab.",
+            )}
           </p>
           <label>
-            Select lecture PDF
+            {tr("Select lecture PDF")}
             <input
               type="file"
               accept=".pdf,application/pdf"
@@ -330,23 +342,24 @@ export function Slide({
   set: (p: Page) => void;
   close: () => void;
 }) {
+  const tr = useText();
   const { unit, n } = page,
     u = unitById(unit);
   if (!hasSlides) return <PdfReference page={page} close={close} />;
   return (
-    <Dialog style="slide" name={citation(unit, n)} close={close}>
+    <Dialog style="slide" name={tr(citation(unit, n))} close={close}>
       <div className="row spread">
         <button
           className="secondary"
           disabled={n <= 1}
           onClick={() => set({ unit, n: n - 1 })}
         >
-          Previous
+          {tr("Previous")}
         </button>
         <label>
-          Page{" "}
+          {tr("Page")}{" "}
           <input
-            aria-label="PDF page"
+            aria-label={tr("PDF page")}
             type="number"
             min="1"
             max={u.pages}
@@ -369,7 +382,7 @@ export function Slide({
           disabled={n >= u.pages}
           onClick={() => set({ unit, n: n + 1 })}
         >
-          Next
+          {tr("Next")}
         </button>
       </div>
       <div className="pageimage" key={n}>
@@ -385,7 +398,7 @@ export function Slide({
         target="_blank"
         rel="noopener"
       >
-        Open full-size page
+        {tr("Open full-size page")}
       </a>
     </Dialog>
   );

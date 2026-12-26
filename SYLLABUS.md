@@ -2,33 +2,34 @@
 
 The syllabus follows the nine supplied ECU files. Page numbers start at 1 for the first page of each PDF. The combined Lectures 5–6 PDF has no marked boundary between the two lectures. There is no Lecture 9 attachment.
 
-Notes and questions use the lectures as evidence. Walkthroughs, simulated inputs, practice problems and revision priorities are study aids. They do not predict exam content.
+Each lecture group includes practice on related topics. Seven supplementary questions have no matching page in the supplied decks and are labeled accordingly. The 40 drawing prompts use simplified diagrams to practice the concepts. These are study aids and do not predict exam content.
 
 ## Course map
 
 | File | Focus | Pages | Topics and cards | Questions |
 | --- | --- | ---: | ---: | ---: |
-| Lecture 1 | Introduction to Computer Architecture | 29 | 6 | 20 |
-| Lecture 2 | Central Processing Unit (CPU) | 31 | 6 | 20 |
-| Lecture 3 | CPU Performance & Pipelining | 36 | 6 | 24 |
-| Lecture 4 | Registers & Out-of-Order Execution | 26 | 6 | 21 |
-| Lectures 5–6 | Instruction Sets & Addressing Modes | 43 | 8 | 35 |
-| Lecture 7 | Memory Hierarchy & Cache | 35 | 6 | 21 |
-| Lecture 8 | Internal Memory & Error Correction | 43 | 8 | 46 |
-| Lecture 10 | Input & Output Systems | 49 | 7 | 26 |
-| Lecture 11 | Parallel Processing | 29 | 7 | 23 |
-| Total | | 321 | 60 | 236 |
+| Lecture 1 | Introduction to Computer Architecture | 29 | 6 | 25 |
+| Lecture 2 | Central Processing Unit (CPU) | 31 | 6 | 26 |
+| Lecture 3 | CPU Performance & Pipelining | 36 | 6 | 31 |
+| Lecture 4 | Registers & Out-of-Order Execution | 26 | 6 | 35 |
+| Lectures 5–6 | Instruction Sets & Addressing Modes | 43 | 8 | 45 |
+| Lecture 7 | Memory Hierarchy & Cache | 35 | 6 | 30 |
+| Lecture 8 | Internal Memory & Error Correction | 43 | 8 | 56 |
+| Lecture 10 | Input & Output Systems | 49 | 7 | 42 |
+| Lecture 11 | Parallel Processing | 29 | 7 | 43 |
+| Total | | 321 | 60 | 333 |
 
 ## Practice formats
 
-- Multiple choice · 63
+- Multiple choice · 93
 - True or false · 24
-- Short answer · 22
-- Comparison · 33
-- Essay · 18
+- Short answer · 25
+- Comparison · 35
+- Essay · 60
 - Diagram · 10
 - Calculation · 33
 - Trace · 33
+- Completion · 20
 
 ## Lecture 1 · Introduction to Computer Architecture
 

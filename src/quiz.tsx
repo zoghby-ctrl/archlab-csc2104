@@ -1,6 +1,7 @@
+import { useText } from "@/src/locale";
 import { useState, useEffect, useRef } from "react";
 import { today, trend } from "./rewards";
-import { ContrastTable } from "./models";
+import { ContrastTable, EccFlow, Drawing } from "./models";
 import { Byte } from "./byte";
 import {
   includesQuestion,
@@ -23,6 +24,7 @@ import {
 import {
   questions,
   questionById,
+  review,
   units,
   unitName,
   formats,
@@ -43,6 +45,7 @@ import {
   type Session,
   type Progress,
   score,
+  examGrade,
   toggled,
   sample,
   examSample,
@@ -66,18 +69,34 @@ function Setup({
   uid: number;
   start: (s: Session) => void;
 }) {
+  const tr = useText();
   const { s, now, go } = useStudy(),
     mock = mode === "mock";
   const daily = filter === "daily" && !mock,
     quick = filter === "quick" && mock;
   const mixed = mock && filter === "exam";
+  const drawing = filter === "draw" && !mock;
+  const focused = filter === "review" && !mock;
+  const [section, selectSection] = useState("All sections");
+  const sections: Record<string, Question[]> = {
+    "All sections": review,
+    MCQs: review.slice(0, 30),
+    "External devices": review.slice(30, 36),
+    "Register purposes": review.slice(36, 44),
+    "SMP and clusters": review.slice(44, 50),
+    "Written questions": review.slice(50),
+  };
   const focus = !mock
     ? prioritiesForExam.find((f) => f.key === filter)
     : undefined;
   const preset = mixed ? "exam" : (focus?.key ?? "all");
-  const candidates = questions.filter(
-    (q) => includesQuestion(q, preset) && (!quick || !!q.options),
-  );
+  const candidates = drawing
+    ? questions.filter((q) => q.figure || q.id === "review-51")
+    : focused
+      ? review
+      : questions.filter(
+          (q) => includesQuestion(q, preset) && (!quick || !!q.options),
+        );
   const available = units.filter((u) =>
     candidates.some((q) => q.unit === u.id),
   );
@@ -97,22 +116,25 @@ function Setup({
   const [timed, setTimed] = useState(true),
     [duration, time] = useState(quick ? 5 : mixed ? 50 : 30);
   const [count, setCount] = useState(
-      quick
-        ? 5
-        : daily
-          ? Math.max(1, 10 - seen.length)
-          : mock
-            ? 20
-            : filter === "essay"
-              ? 3
-              : filter === "compare"
-                ? 5
-                : 10,
+      focused
+        ? review.length
+        : quick
+          ? 5
+          : daily
+            ? Math.max(1, 10 - seen.length)
+            : mock
+              ? 20
+              : filter === "essay"
+                ? 3
+                : filter === "compare"
+                  ? 5
+                  : 10,
     ),
-    [random, mix] = useState(true);
+    [random, mix] = useState(!focused);
   const [query, search] = useState("");
   const pool = candidates.filter(
     (q) =>
+      (!focused || sections[section].includes(q)) &&
       chosen.includes(q.unit) &&
       (!daily || !seen.includes(q.id)) &&
       (kind === "All formats" || q.kind === kind) &&
@@ -121,68 +143,99 @@ function Setup({
         (status === "Bookmarks" && s.saved.includes(q.id)) ||
         (status === "Unanswered" && !s.results[q.id])) &&
       (!query.trim() ||
-        q.text.toLowerCase().includes(query.trim().toLowerCase())),
+        (q.text + " " + tr(q.text))
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())),
   );
   const size = Math.min(count, pool.length);
   function begin(at: number) {
-    start(
-      makeSession(
-        mixed
-          ? examSample(pool, size)
-          : random
-            ? sample(pool, size)
-            : pool.slice(0, size),
-        mode,
-        mock && timed ? duration : 0,
-        at,
-      ),
-    );
+    let chosenQuestions = mixed
+      ? examSample(pool, size)
+      : random
+        ? sample(pool, size)
+        : pool.slice(0, size);
+    if (filter === "essay" && random) {
+      const figures = pool.filter((q) => q.figure);
+      if (figures.length) {
+        const first = sample(figures, 1)[0];
+        chosenQuestions = [
+          first,
+          ...chosenQuestions.filter((q) => q.id !== first.id),
+        ].slice(0, size);
+      }
+    }
+    start(makeSession(chosenQuestions, mode, mock && timed ? duration : 0, at));
   }
   return (
     <>
       <Heading
-        title={
-          focus
-            ? focus.title
-            : mixed
-              ? "Mixed mock exam"
-              : quick
-                ? "Five-minute challenge"
-                : daily
-                  ? "Today’s practice mission"
-                  : mock
-                    ? "Build a mock exam"
-                    : "Practice by topic"
-        }
-        sub={
-          focus
-            ? focus.tip
-            : mixed
-              ? "The default mix has 5 Hamming problems, 4 comparisons, 3 essays and 8 MCQs. This is a practice plan. Changing the length or coverage adjusts the mix."
-              : quick
-                ? "A short mock exam with automatically graded choices. Adjust the timer or question count if you like."
-                : daily
-                  ? "Only questions you haven’t answered today are included. Skipping won’t advance the mission."
-                  : mock
-                    ? "Choose the lectures and pace. Answers are saved as you go."
-                    : "Check each answer as you go, with page references and explanations."
-        }
+        title={tr(
+          drawing
+            ? "Draw & explain"
+            : focused
+              ? "Full review"
+              : focus
+                ? focus.title
+                : mixed
+                  ? "Mixed mock exam"
+                  : quick
+                    ? "Five-minute challenge"
+                    : daily
+                      ? "Today’s practice mission"
+                      : mock
+                        ? "Build a mock exam"
+                        : "Practice by topic",
+        )}
+        sub={tr(
+          drawing
+            ? "Sketch on paper, then check the labels and explain the arrows. The model appears after you answer."
+            : focused
+              ? "30 MCQs, three completion tables with 20 entries, and 7 written questions. Choose a section or work through all 57 in order."
+              : focus
+                ? focus.tip
+                : mixed
+                  ? "The default mix has 5 Hamming problems, 4 comparisons, 3 essays and 8 MCQs. This is a practice plan. Changing the length or coverage adjusts the mix."
+                  : quick
+                    ? "A short mock exam with automatically graded choices. Adjust the timer or question count if you like."
+                    : daily
+                      ? "Only questions you haven’t answered today are included. Skipping won’t advance the mission."
+                      : mock
+                        ? "Choose the lectures and pace. Answers are saved as you go."
+                        : "Check each answer as you go, with page references and explanations.",
+        )}
       />
       {!daily && (
-        <div className="mode-row" role="group" aria-label="Practice presets">
+        <div
+          className="mode-row"
+          role="group"
+          aria-label={tr("Practice presets")}
+        >
           <button
-            aria-pressed={!focus && !mixed && !quick}
+            aria-pressed={!focus && !mixed && !quick && !focused && !drawing}
             onClick={() => go(mode + "/all")}
           >
-            All formats
+            {tr("All formats")}
           </button>
+          {!mock && (
+            <button aria-pressed={drawing} onClick={() => go("practice/draw")}>
+              {tr("Draw & explain")}
+            </button>
+          )}
+          {!mock && (
+            <button
+              aria-pressed={focused}
+              onClick={() => go("practice/review")}
+            >
+              {tr("Full review · 57")}
+            </button>
+          )}
           {mock ? (
             <>
               <button aria-pressed={mixed} onClick={() => go("mock/exam")}>
-                Mixed mock
+                {tr("Mixed mock")}
               </button>
               <button aria-pressed={quick} onClick={() => go("mock/quick")}>
-                Quick challenge
+                {tr("Quick challenge")}
               </button>
             </>
           ) : (
@@ -192,92 +245,141 @@ function Setup({
                 aria-pressed={focus === item}
                 onClick={() => go("practice/" + item.key)}
               >
-                {item.label}
+                {tr(item.label)}
               </button>
             ))
           )}
         </div>
       )}
+      {mock && (
+        <aside className="study-hint targets">
+          <b>{tr("Mock score / 40")}</b>
+          <span>{tr("Pass · 12/40")}</span>
+          <span>{tr("Good target · 28/40 (70%)")}</span>
+          <small>{tr("Each question has equal weight.")}</small>
+        </aside>
+      )}
       {filter === "hamming" && (
         <div className="study-hint">
           <small>
-            Single-bit correction · 2ᴷ ≥ M + K + 1. Check positions are powers
-            of two. Keep leading zeros.
+            {tr(
+              "Single-bit correction · 2ᴷ ≥ M + K + 1. Check positions are powers of two. Keep leading zeros.",
+            )}
           </small>
           <Source id={8} p="24-33" />
           <Action to="pack/hamming" className="textlink">
-            Hamming review pack
+            {tr("Hamming review pack")}
           </Action>
           <Action to="lab/8/solve" className="secondary">
-            Hamming worksheet <ArrowRight size={15} />
+            {tr("Hamming worksheet")} <ArrowRight size={15} />
           </Action>
         </div>
       )}
       {focus && (filter === "essay" || filter === "compare") && (
         <div className="study-hint">
           <small>
-            {filter === "essay"
-              ? "Each essay includes a self-marking checklist. These are practice criteria, separate from any instructor marking scheme."
-              : "Practice both sides of a comparison before checking the model answer. Review the comparison tables in the revision pack."}
+            {tr(
+              filter === "essay"
+                ? "Each essay includes a self-marking checklist. These are practice criteria, separate from any instructor marking scheme."
+                : "Practice both sides of a comparison before checking the model answer. Review the comparison tables in the revision pack.",
+            )}
           </small>
+          {filter === "essay" && (
+            <Action to="practice/draw">
+              {tr("Draw & explain")} <ArrowRight size={15} />
+            </Action>
+          )}
           <Action to="pack/written" className="secondary">
-            Written review pack <ArrowRight size={15} />
+            {tr("Written review pack")} <ArrowRight size={15} />
           </Action>
         </div>
       )}
       {filter === "mcq" && (
         <div className="study-hint">
           <small>
-            Practice here for instant feedback or try all {candidates.length}{" "}
-            MCQs on paper. The key explains each correct answer.
+            {tr("Practice here for instant feedback or try all")}{" "}
+            {candidates.length}{" "}
+            {tr("MCQs on paper. The key explains each correct answer.")}
           </small>
           <Action to="pack/mcq" className="secondary">
-            MCQ review pack <ArrowRight size={15} />
+            {tr("MCQ review pack")} <ArrowRight size={15} />
           </Action>
         </div>
       )}
       <div className="setup">
         <div className="panel pad stack">
-          <div className="row spread">
-            <h3>Lecture coverage</h3>
-            <button
-              className="textlink"
-              onClick={() =>
-                choose(
-                  chosen.length === available.length
-                    ? []
-                    : available.map((u) => u.id),
-                )
-              }
-            >
-              {chosen.length === available.length ? "Clear all" : "Select all"}
-            </button>
-          </div>
-          <div className="choices">
-            {available.map((u) => (
-              <button
-                className="selectunit"
-                key={u.id}
-                aria-pressed={chosen.includes(u.id)}
-                onClick={() => choose(toggled(chosen, u.id))}
-              >
-                <CheckBox active={chosen.includes(u.id)} />
-                <span>
-                  <small>{unitName(u.id)}</small>
-                  {u.title}
-                </span>
-                <b>{candidates.filter((q) => q.unit === u.id).length}</b>
-              </button>
-            ))}
-          </div>
+          {focused ? (
+            <>
+              <h3>{tr("Review sections")}</h3>
+              {Object.entries(sections).map(([label, group]) => (
+                <button
+                  key={label}
+                  className="selectunit"
+                  aria-pressed={section === label}
+                  onClick={() => {
+                    selectSection(label);
+                    search("");
+                    setStatus("All questions");
+                    setCount(group.length);
+                  }}
+                >
+                  <CheckBox active={section === label} />
+                  <span>{tr(label)}</span>
+                  <b>{group.length}</b>
+                </button>
+              ))}
+              <Action to="pack/review" className="secondary">
+                {tr("Print this review")}
+              </Action>
+            </>
+          ) : (
+            <>
+              <div className="row spread">
+                <h3>{tr("Lecture coverage")}</h3>
+                <button
+                  className="textlink"
+                  onClick={() =>
+                    choose(
+                      chosen.length === available.length
+                        ? []
+                        : available.map((u) => u.id),
+                    )
+                  }
+                >
+                  {tr(
+                    chosen.length === available.length
+                      ? "Clear all"
+                      : "Select all",
+                  )}
+                </button>
+              </div>
+              <div className="choices">
+                {available.map((u) => (
+                  <button
+                    className="selectunit"
+                    key={u.id}
+                    aria-pressed={chosen.includes(u.id)}
+                    onClick={() => choose(toggled(chosen, u.id))}
+                  >
+                    <CheckBox active={chosen.includes(u.id)} />
+                    <span>
+                      <small>{tr(unitName(u.id))}</small>
+                      {tr(u.title)}
+                    </span>
+                    <b>{candidates.filter((q) => q.unit === u.id).length}</b>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <div className="stack">
           <div className="panel pad stack">
-            <h3>Session settings</h3>
+            <h3>{tr("Session settings")}</h3>
             {!mock && (
               <>
                 <label>
-                  Choose from
+                  {tr("Choose from")}
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
@@ -288,19 +390,23 @@ function Setup({
                       "Mistakes",
                       "Bookmarks",
                     ].map((x) => (
-                      <option key={x}>{x}</option>
+                      <option key={x} value={x}>
+                        {tr(x)}
+                      </option>
                     ))}
                   </select>
                 </label>
-                {types.length > 1 && (
+                {!focused && types.length > 1 && (
                   <label>
-                    Question format
+                    {tr("Question format")}
                     <select
                       value={kind}
                       onChange={(e) => setKind(e.target.value)}
                     >
                       {["All formats", ...types].map((x) => (
-                        <option key={x}>{x}</option>
+                        <option key={x} value={x}>
+                          {tr(x)}
+                        </option>
                       ))}
                     </select>
                   </label>
@@ -311,15 +417,18 @@ function Setup({
               <div className="tabs tight">
                 <button aria-pressed={timed} onClick={() => setTimed(true)}>
                   <Timer size={16} />
-                  Timed
+                  {tr("Timed")}
                 </button>
                 <button aria-pressed={!timed} onClick={() => setTimed(false)}>
-                  Untimed
+                  {tr("Untimed")}
                 </button>
               </div>
             )}
             <label>
-              Questions <small>· {pool.length} available</small>
+              {tr("Questions")}{" "}
+              <small>
+                · {pool.length} {tr("available")}
+              </small>
               <input
                 type="number"
                 min="1"
@@ -336,7 +445,7 @@ function Setup({
             </label>
             {mock && timed && (
               <label>
-                Minutes
+                {tr("Minutes")}
                 <input
                   type="number"
                   min="1"
@@ -354,19 +463,23 @@ function Setup({
               >
                 <CheckBox active={random} />
                 <Shuffle size={16} />
-                Shuffle questions
+                {tr("Shuffle questions")}
               </button>
             ) : (
               <small>
-                Questions are randomized across your selection.{" "}
-                {timed
-                  ? "The timer keeps running if you leave or refresh the page."
-                  : ""}
+                {tr("Questions are randomized across your selection.")}{" "}
+                {tr(
+                  timed
+                    ? "The timer keeps running if you leave or refresh the page."
+                    : "",
+                )}
               </small>
             )}
             {pool.length === 0 ? (
               <p role="status">
-                No matching questions. Select a lecture or broaden your filters.
+                {tr(
+                  "No matching questions. Select a lecture or broaden your filters.",
+                )}
               </p>
             ) : null}
             <button
@@ -383,21 +496,22 @@ function Setup({
               onClick={() => begin(Date.now())}
             >
               <Play size={15} fill="currentColor" />
-              {mock ? "Start exam" : "Start practice"}
+              {tr(mock ? "Start exam" : "Start practice")}
             </button>
             <small>
-              Original exercises based on lecture material. Written responses
-              are self-marked against a model answer.
+              {tr(
+                "Questions include supplementary practice. Written responses are self-marked against a model answer.",
+              )}
             </small>
           </div>
           {mock && s.attempts.length > 0 && (
             <div className="panel pad stack">
-              <h3>Recent exams</h3>
+              <h3>{tr("Recent exams")}</h3>
               {s.attempts.slice(0, 5).map((a) => (
                 <div className="row spread" key={a.at}>
                   <small>{new Date(a.at).toLocaleString("en-GB")}</small>
                   <b>
-                    {a.score} / {a.total}
+                    <bdi dir="ltr">{markOutOf40(a.score, a.total)} / 40</bdi>
                   </b>
                 </div>
               ))}
@@ -406,16 +520,18 @@ function Setup({
           {!mock && (
             <div className="panel pad stack">
               <label>
-                Find a specific question
+                {tr("Find a specific question")}
                 <input
                   type="search"
-                  placeholder="Search question text"
+                  placeholder={tr("Search question text")}
                   value={query}
                   onChange={(e) => search(e.target.value)}
                 />
               </label>
               <details open={query.length > 0 || undefined}>
-                <summary>Browse {pool.length} questions</summary>
+                <summary>
+                  {tr("Browse")} {pool.length} {tr("questions")}
+                </summary>
                 <div className="banklist">
                   {pool.map((q) => (
                     <button
@@ -424,7 +540,7 @@ function Setup({
                         start(makeSession([q], mode, 0, Date.now()))
                       }
                     >
-                      {q.text}
+                      {tr(q.text)}
                     </button>
                   ))}
                 </div>
@@ -445,6 +561,7 @@ function Explanation({
   right?: boolean;
   answer?: string;
 }) {
+  const tr = useText();
   return (
     <div
       role="status"
@@ -457,52 +574,105 @@ function Explanation({
         <strong className="row marked-title">
           <Byte mood={right ? "joy" : "kind"} />
           {right ? <Check size={18} /> : <X size={18} />}
-          {right ? "Correct" : !answer?.trim() ? "Unanswered" : "Needs review"}
+          {tr(
+            right ? "Correct" : !answer?.trim() ? "Unanswered" : "Needs review",
+          )}
         </strong>
       )}
       {answer !== undefined && (
         <p className="student-response">
-          <b>Your answer</b>
+          <b>{tr("Your answer")}</b>
           {"\n"}
-          {answer.trim() || "Skipped"}
+          {q.options || answer === "Sketched on paper"
+            ? tr(answer.trim() || "Skipped")
+            : answer.trim() || tr("Skipped")}
         </p>
       )}
       {manual(q) ? (
         <>
-          <b>Model answer</b>
+          <b>{tr("Model answer")}</b>
+          {q.figure && <Drawing figure={q.figure} />}
+          {q.id === "review-51" && <EccFlow />}
           {q.contrast ? (
             <ContrastTable model={q.contrast} />
           ) : (
-            <p className="model-text">{q.answer}</p>
+            <p className="model-text">{tr(q.answer)}</p>
           )}
           {right === undefined && q.criteria && (
             <fieldset className="mark-list" key={q.id}>
-              <legend>Check your answer</legend>
+              <legend>{tr("Check your answer")}</legend>
               {q.criteria.map((point) => (
                 <label key={point}>
                   <input type="checkbox" />
-                  {point}
+                  {tr(point)}
                 </label>
               ))}
             </fieldset>
           )}
         </>
       ) : (
-        <b>Answer · {q.answer}</b>
+        <b>
+          {tr("Answer ·")} {tr(q.answer)}
+        </b>
       )}
-      <p>{q.why}</p>
+      <p>{tr(q.why)}</p>
       <Source id={q.unit} p={q.p} />
     </div>
   );
 }
+function markOutOf40(right: number, total: number) {
+  return Number(examGrade(right, total).mark.toFixed(2));
+}
+function Grade({ right, total }: { right: number; total: number }) {
+  const tr = useText();
+  const { good, pass } = examGrade(right, total);
+  return (
+    <section className={"grade" + (good ? " good" : "")} role="status">
+      {good && (
+        <div className="ribbons" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: ((i * 41) % 100) + "%",
+                animationDelay: (i % 7) * 0.09 + "s",
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <strong dir="ltr">
+        {markOutOf40(right, total)}
+        <small> / 40</small>
+      </strong>
+      <div>
+        <h3>
+          {tr(
+            right === total
+              ? "Perfect score!"
+              : good
+                ? "Congratulations! You reached Good."
+                : pass
+                  ? "You passed. Aim for 28 next."
+                  : "Keep practicing. Start with the missed questions.",
+          )}
+        </h3>
+        <small>{tr("Pass · 12/40")}</small> ·{" "}
+        <small>{tr("Good target · 28/40 (70%)")}</small>
+      </div>
+    </section>
+  );
+}
 function MarkButtons({ mark }: { mark: (r: boolean) => void }) {
+  const tr = useText();
   return (
     <div className="row wrap">
       <button className="secondary" onClick={() => mark(false)}>
-        Needs review
+        {tr("Needs review")}
       </button>
       <button className="primary" onClick={() => mark(true)}>
-        <Check size={17} />I got it right
+        <Check size={17} />
+        {tr("I got it right")}
       </button>
     </div>
   );
@@ -516,6 +686,7 @@ function Results({
   reset: () => void;
   start: (s: Session) => void;
 }) {
+  const tr = useText();
   const { s, update, go } = useStudy();
   const [all, showAll] = useState(false);
   const missed = test.ids.filter((id) => !test.marks[id]);
@@ -557,31 +728,41 @@ function Results({
     <>
       <div className="panel pad stack bottom">
         <small>
-          {test.mode === "mock" ? "Mock exam" : "Practice"} complete{" "}
-          {test.deadline && test.deadline === test.ended
-            ? "· Time elapsed"
-            : ""}
+          {tr(test.mode === "mock" ? "Mock exam" : "Practice")} {tr("complete")}{" "}
+          {tr(
+            test.deadline && test.deadline === test.ended
+              ? "· Time elapsed"
+              : "",
+          )}
         </small>
+        {test.mode === "mock" && (
+          <Grade right={count} total={test.ids.length} />
+        )}
         <div className="resultline">
-          <Byte mood={missed.length ? "kind" : "joy"} />
+          <Byte mood={count / test.ids.length >= 0.7 ? "joy" : "kind"} />
           <div>
             <h2>
-              {Math.round((count * 100) / test.ids.length)}% · {count} of{" "}
-              {test.ids.length} correct
+              {Math.round((count * 100) / test.ids.length)}% · {count}{" "}
+              {tr("of")} {test.ids.length} {tr("correct")}
             </h2>
             <p>
-              {comment ??
-                (missed.length
-                  ? "Try a missed question again before looking at the solution."
-                  : "Perfect set. Try a different lecture to keep it fresh.")}
+              {tr(
+                comment ??
+                  (missed.length
+                    ? "Try a missed question again before looking at the solution."
+                    : "Perfect set. Try a different lecture to keep it fresh."),
+              )}
             </p>
           </div>
         </div>
-        <ProgressBar value={(100 * count) / test.ids.length} label="Score" />
+        <ProgressBar
+          value={(100 * count) / test.ids.length}
+          label={tr("Score")}
+        />
         <div className="row wrap">
           <button className="primary" onClick={reset}>
             <RotateCcw size={16} />
-            New {test.mode === "mock" ? "exam" : "session"}
+            {tr("New")} {tr(test.mode === "mock" ? "exam" : "session")}
           </button>
           {!!missed.length && (
             <button
@@ -592,43 +773,44 @@ function Results({
                   : retry()
               }
             >
-              Retry mistakes
+              {tr("Retry mistakes")}
             </button>
           )}
           {next && (
             <Action className="textlink" to={next[0]}>
-              {next[1]} <ArrowRight size={15} />
+              {tr(next[1])} <ArrowRight size={15} />
             </Action>
           )}
         </div>
       </div>
       {confirm && (
         <Dialog
-          name="Replace practice session?"
+          name={tr("Replace practice session?")}
           close={() => setConfirm(false)}
         >
           <p>
-            This will replace the active practice set. Marked work stays in your
-            progress.
+            {tr(
+              "This will replace the active practice set. Marked work stays in your progress.",
+            )}
           </p>
           <button className="primary" onClick={retry}>
-            Start retry
+            {tr("Start retry")}
           </button>
         </Dialog>
       )}
       <div className="tabs">
         <button aria-pressed={!all} onClick={() => showAll(false)}>
-          Mistakes · {missed.length}
+          {tr("Mistakes ·")} {missed.length}
         </button>
         <button aria-pressed={all} onClick={() => showAll(true)}>
-          All answers
+          {tr("All answers")}
         </button>
       </div>
       {!all && !missed.length && (
         <div className="panel empty">
           <Check />
-          <h3>All answers correct</h3>
-          <p>Open All answers to revisit any explanation.</p>
+          <h3>{tr("All answers correct")}</h3>
+          <p>{tr("Open All answers to revisit any explanation.")}</p>
         </div>
       )}
       <div className="stack">
@@ -638,19 +820,19 @@ function Results({
             <article className="panel pad stack" key={id}>
               <div className="row spread">
                 <small>
-                  Question {test.ids.indexOf(id) + 1} · {q.kind}
+                  {tr("Question")} {test.ids.indexOf(id) + 1} · {tr(q.kind)}
                 </small>
                 <Save id={id} />
               </div>
               {q.diagram && <Flow items={q.diagram} />}
-              <h3>{q.text}</h3>
+              <h3>{tr(q.text)}</h3>
               <Explanation
                 q={q}
                 answer={test.answers[id] ?? ""}
                 right={test.marks[id]}
               />
               <Action className="textlink" to={"lectures/" + q.unit}>
-                Open {unitName(q.unit)} <ArrowRight size={15} />
+                {tr("Open")} {tr(unitName(q.unit))} <ArrowRight size={15} />
               </Action>
             </article>
           );
@@ -683,6 +865,7 @@ function Runner({
   reset: () => void;
   commit: (t: Session, action?: "grade" | "submit") => void;
 }) {
+  const tr = useText();
   const { index, ids, marks, answers, mode, phase, revealed } = test,
     id = ids[index],
     q = questionById(id),
@@ -720,25 +903,25 @@ function Runner({
       <div className="row spread">
         <button className="textlink" onClick={() => setDialog("reset")}>
           <ArrowLeft size={15} />
-          {mock ? "End exam" : "Change set"}
+          {tr(mock ? "End exam" : "Change set")}
         </button>
         {phase === "mark" ? (
-          <b>Self-mark written answers</b>
+          <b>{tr("Self-mark written answers")}</b>
         ) : test.deadline ? (
           <Clock deadline={test.deadline} />
         ) : (
-          <small>{mock ? "Untimed exam" : "Practice"}</small>
+          <small>{tr(mock ? "Untimed exam" : "Practice")}</small>
         )}
       </div>
       <div className="panel pad stack">
         <div className="row spread">
           <small>
-            Question {index + 1} of {ids.length} · {q.kind}
+            {tr("Question")} {index + 1} {tr("of")} {ids.length} · {tr(q.kind)}
           </small>
           <Save id={q.id} />
         </div>
         <ProgressBar
-          label="Session progress"
+          label={tr("Session progress")}
           value={
             (100 *
               (mock && phase === "answer"
@@ -750,8 +933,28 @@ function Runner({
         <Source id={q.unit} p={q.p} disabled={mock && phase === "answer"} />
         {q.diagram && <Flow items={q.diagram} />}
         <h2 className="prompt" tabIndex={-1} ref={heading}>
-          {q.text}
+          {tr(q.text)}
         </h2>
+        {(q.figure || q.id === "review-51") && !locked && (
+          <div className="row spread wrap sketch-action">
+            <small>{tr("Sketch on paper and label each arrow.")}</small>
+            <button
+              className="secondary"
+              onClick={() =>
+                commit({
+                  ...test,
+                  answers: {
+                    ...answers,
+                    [id]: answer.trim() ? answer : "Sketched on paper",
+                  },
+                  revealed: !mock,
+                })
+              }
+            >
+              {tr(mock ? "Mark as sketched" : "Show model drawing")}
+            </button>
+          </div>
+        )}
         {q.options ? (
           <div className="stack smallgap">
             {test.order[id].map((x, i) => (
@@ -772,26 +975,26 @@ function Runner({
                 onClick={() => respond(x)}
               >
                 <span>{String.fromCharCode(65 + i)}</span>
-                {x}
+                {tr(x)}
               </button>
             ))}
           </div>
         ) : locked ? null : (
           <label>
-            Your answer
+            {tr("Your answer")}
             {manual(q) ? (
               <textarea
                 className={q.kind === "Essay" ? "essay-box" : ""}
                 rows={q.kind === "Essay" ? 8 : 4}
                 disabled={locked}
                 value={answer}
-                placeholder={
+                placeholder={tr(
                   q.kind === "Essay"
                     ? "Write a connected explanation. Include the steps, reasons and any requested example."
                     : q.kind === "Comparison"
                       ? "Compare the two sides using the same criteria."
-                      : "Explain in your own words"
-                }
+                      : "Explain in your own words",
+                )}
                 onChange={(e) => respond(e.target.value)}
               />
             ) : (
@@ -799,13 +1002,13 @@ function Runner({
                 disabled={locked}
                 autoComplete="off"
                 value={answer}
-                placeholder={
+                placeholder={tr(
                   isHamming(q) && /^[01]{4,}$/.test(q.answer)
                     ? "Binary answer · keep leading zeros"
                     : q.kind === "Calculation"
                       ? "Enter a number without units"
-                      : "Enter your result"
-                }
+                      : "Enter your result",
+                )}
                 onChange={(e) => respond(e.target.value)}
                 onKeyDown={(e) => {
                   if (!mock && e.key === "Enter") check();
@@ -817,7 +1020,7 @@ function Runner({
         {locked && <Explanation q={q} right={marks[id]} answer={answer} />}
         {revealed || phase === "mark" ? (
           <>
-            <p>Does your response include the key points?</p>
+            <p>{tr("Does your response include the key points?")}</p>
             <MarkButtons mark={mark} />
           </>
         ) : (
@@ -830,25 +1033,27 @@ function Runner({
                   onClick={() => move(index - 1)}
                 >
                   <ChevronLeft size={16} />
-                  Previous
+                  {tr("Previous")}
                 </button>
                 <div className="row wrap">
                   <button
                     className={last ? "primary" : "textlink"}
                     onClick={() => setDialog("submit")}
                   >
-                    Submit exam
+                    {tr("Submit exam")}
                   </button>
                   {!last && (
                     <button className="primary" onClick={() => move(index + 1)}>
-                      Next <ChevronRight size={16} />
+                      {tr("Next")} <ChevronRight size={16} />
                     </button>
                   )}
                 </div>
               </>
             ) : locked ? (
               <>
-                <small>{score(test)} correct so far</small>
+                <small>
+                  {score(test)} {tr("correct so far")}
+                </small>
                 <button
                   className="primary"
                   onClick={() => {
@@ -858,21 +1063,21 @@ function Runner({
                     } else move(index + 1);
                   }}
                 >
-                  {last ? "See results" : "Next question"}
+                  {tr(last ? "See results" : "Next question")}
                   <ArrowRight size={16} />
                 </button>
               </>
             ) : (
               <>
                 <button className="textlink" onClick={() => mark(false, true)}>
-                  Skip & show solution
+                  {tr("Skip & show solution")}
                 </button>
                 <button
                   className="primary"
                   disabled={!answer.trim()}
                   onClick={check}
                 >
-                  {manual(q) ? "Compare answer" : "Check answer"}
+                  {tr(manual(q) ? "Compare answer" : "Check answer")}
                 </button>
               </>
             )}
@@ -881,7 +1086,9 @@ function Runner({
       </div>
       {mock && phase === "answer" && (
         <div className="panel pad stack">
-          <b>{missing} unanswered</b>
+          <b>
+            {missing} {tr("unanswered")}
+          </b>
           <div className="jump">
             {ids.map((item, i) => (
               <button
@@ -893,11 +1100,11 @@ function Runner({
                       ? "filled"
                       : ""
                 }
-                aria-label={
+                aria-label={tr(
                   "Question " +
-                  (i + 1) +
-                  (answers[item]?.trim() ? ", answered" : "")
-                }
+                    (i + 1) +
+                    (answers[item]?.trim() ? ", answered" : ""),
+                )}
                 onClick={() => move(i)}
               >
                 {i + 1}
@@ -908,27 +1115,29 @@ function Runner({
       )}
       {dialog && (
         <Dialog
-          name={
+          name={tr(
             dialog === "submit"
               ? "Submit exam?"
               : mock
                 ? "Discard this exam?"
-                : "Leave practice?"
-          }
+                : "Leave practice?",
+          )}
           close={() => setDialog(null)}
         >
           <p>
-            {dialog === "submit"
-              ? missing
-                ? missing + " unanswered questions will count as incorrect."
-                : "All questions have responses. You can review after submitting."
-              : mock
-                ? "This attempt will end without a score."
-                : "Marked answers stay in your study history."}
+            {tr(
+              dialog === "submit"
+                ? missing
+                  ? missing + " unanswered questions will count as incorrect."
+                  : "All questions have responses. You can review after submitting."
+                : mock
+                  ? "This attempt will end without a score."
+                  : "Marked answers stay in your study history.",
+            )}
           </p>
           <div className="row">
             <button className="secondary" onClick={() => setDialog(null)}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               className="primary"
@@ -939,11 +1148,13 @@ function Runner({
                 } else reset();
               }}
             >
-              {dialog === "submit"
-                ? "Submit now"
-                : mock
-                  ? "Discard exam"
-                  : "Change set"}
+              {tr(
+                dialog === "submit"
+                  ? "Submit now"
+                  : mock
+                    ? "Discard exam"
+                    : "Change set",
+              )}
             </button>
           </div>
         </Dialog>
@@ -960,6 +1171,7 @@ export function Quiz({
   filter: string;
   part: string;
 }) {
+  const tr = useText();
   const { s, update, go } = useStudy();
   const single =
     mode === "practice" && filter === "question"
@@ -1016,18 +1228,19 @@ export function Quiz({
   if (mode === "practice" && custom && s.practice?.phase === "answer")
     return (
       <div className="panel pad stack">
-        <h2>Practice in progress</h2>
+        <h2>{tr("Practice in progress")}</h2>
         <p>
-          Changing sets keeps marked answers and replaces your current question
-          list.
+          {tr(
+            "Changing sets keeps marked answers and replaces your current question list.",
+          )}
         </p>
         <div className="row wrap">
-          <Action to="practice">Resume practice</Action>
+          <Action to="practice">{tr("Resume practice")}</Action>
           <button
             className="secondary"
             onClick={() => update((v) => ({ ...v, practice: null }))}
           >
-            Change set
+            {tr("Change set")}
           </button>
         </div>
       </div>

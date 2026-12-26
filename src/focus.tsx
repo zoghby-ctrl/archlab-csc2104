@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { useState, useEffect } from "react";
 import {
   Coffee,
@@ -44,6 +45,7 @@ function useTimer() {
 }
 
 function ClockFace({ t, large = false }: { t: TimerState; large?: boolean }) {
+  const tr = useText();
   const [time, tick] = useState(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => tick(Date.now()), 250);
@@ -63,32 +65,35 @@ function ClockFace({ t, large = false }: { t: TimerState; large?: boolean }) {
           strokeDasharray={(ms / lengthOf(t)) * 100 + " 100"}
         />
       </svg>
-      <strong role="timer">{text}</strong>
+      <strong role="timer">{tr(text)}</strong>
       <small>
-        {t.status === "paused"
-          ? "Paused"
-          : t.status === "finished"
-            ? "Complete"
-            : t.phase === "break"
-              ? "Break"
-              : "Focus"}
+        {tr(
+          t.status === "paused"
+            ? "Paused"
+            : t.status === "finished"
+              ? "Complete"
+              : t.phase === "break"
+                ? "Break"
+                : "Focus",
+        )}
       </small>
     </div>
   ) : (
-    <span className="clock-text">{text}</span>
+    <span className="clock-text">{tr(text)}</span>
   );
 }
 
 export function FocusShortcut() {
+  const tr = useText();
   const { s, focus } = useStudy();
   const active = s.timer.status !== "idle";
   return (
     <button
       className={"iconbtn focus-shortcut" + (active ? " has-time" : "")}
       onClick={focus}
-      title="Focus timer"
+      title={tr("Focus timer")}
     >
-      <span className="sr-only">Focus timer</span>
+      <span className="sr-only">{tr("Focus timer")}</span>
       <Headphones size={19} />
       {active && <ClockFace key={s.timer.status} t={s.timer} />}
     </button>
@@ -96,43 +101,50 @@ export function FocusShortcut() {
 }
 
 export function FocusBar() {
+  const tr = useText();
   const { focus } = useStudy();
   const { t, running, done, pause, restore, rest, restart, apply } = useTimer();
   if (t.status === "idle" || (!t.minimal && !done)) return null;
   return (
     <div className="focusbar">
       <div className="row">
-        <button className="row ftimer" onClick={focus} title="Timer controls">
-          <span className="sr-only">Timer controls</span>
+        <button
+          className="row ftimer"
+          onClick={focus}
+          title={tr("Timer controls")}
+        >
+          <span className="sr-only">{tr("Timer controls")}</span>
           {rest ? <Coffee size={19} /> : <Headphones size={19} />}
-          <span className="flabel">{rest ? "Break" : "Focus"}</span>
+          <span className="flabel">{tr(rest ? "Break" : "Focus")}</span>
           {!done && <ClockFace t={t} key={t.status} />}
         </button>
         {done ? (
           <>
-            <b role="status">{rest ? "Break over" : "Session complete"}</b>
+            <b role="status">{tr(rest ? "Break over" : "Session complete")}</b>
             <button
               className="primary"
               onClick={() => restart(rest ? "work" : "break")}
             >
-              {rest ? "Focus again" : "Take a break"}
+              {tr(rest ? "Focus again" : "Take a break")}
             </button>
             <button className="textlink" onClick={() => apply(stopTimer)}>
-              Done
+              {tr("Done")}
             </button>
           </>
         ) : (
           <>
             <button
               className="iconbtn"
-              aria-label={running ? "Pause focus timer" : "Resume focus timer"}
+              aria-label={tr(
+                running ? "Pause focus timer" : "Resume focus timer",
+              )}
               onClick={pause}
             >
               {running ? <Pause size={18} /> : <Play size={18} />}
             </button>
             <button className="textlink" onClick={restore}>
               <Minimize2 size={17} />
-              Exit focus
+              {tr("Exit focus")}
             </button>
           </>
         )}
@@ -142,23 +154,26 @@ export function FocusBar() {
 }
 
 export function Quiet() {
+  const tr = useText();
   const { t, rest, done } = useTimer();
   const { focus } = useStudy();
   return (
     <section className="quiet">
       <Byte mood={done ? "joy" : rest ? "rest" : "focus"} />
       <h2>
-        {done
-          ? rest
-            ? "Ready to get back to it?"
-            : "One session down!"
-          : rest
-            ? "Time for a breather"
-            : "One thing at a time"}
+        {tr(
+          done
+            ? rest
+              ? "Ready to get back to it?"
+              : "One session down!"
+            : rest
+              ? "Time for a breather"
+              : "One thing at a time",
+        )}
       </h2>
       <ClockFace t={t} key={t.status} large />
       <button className="secondary" onClick={focus}>
-        Timer controls
+        {tr("Timer controls")}
       </button>
     </section>
   );
@@ -171,6 +186,7 @@ export function FocusDialog({
   close: () => void;
   home: boolean;
 }) {
+  const tr = useText();
   const { s, go } = useStudy();
   const { t, apply, done, rest, running, pause, restart, restore } = useTimer();
   const [work, setWork] = useState(t.work),
@@ -200,7 +216,7 @@ export function FocusDialog({
     if (task === "practice" || task === "flashcards") go(task);
   }
   return (
-    <Dialog name="Focus mode" close={close} style="focus-dialog">
+    <Dialog name={tr("Focus mode")} close={close} style="focus-dialog">
       <div className="timer-bg">
         <ClockFace large t={idle ? preview : t} key={t.status} />
         <Byte mood={done ? "joy" : rest ? "rest" : "focus"} />
@@ -215,7 +231,7 @@ export function FocusDialog({
         >
           <div className="time-inputs">
             <label>
-              Focus minutes
+              {tr("Focus minutes")}
               <input
                 type="number"
                 min={1}
@@ -226,7 +242,7 @@ export function FocusDialog({
               />
             </label>
             <label>
-              Break minutes
+              {tr("Break minutes")}
               <input
                 type="number"
                 min={1}
@@ -238,30 +254,34 @@ export function FocusDialog({
             </label>
           </div>
           <label>
-            Study activity
+            {tr("Study activity")}
             <select value={task} onChange={(e) => select(e.target.value)}>
-              {!home && <option value="current">Keep studying here</option>}
-              <option value="next">Continue with the next topic</option>
-              <option value="flashcards">Flashcards</option>
-              <option value="practice">Practice bank</option>
-              <option value="quiet">Timer only</option>
+              {!home && (
+                <option value="current">{tr("Keep studying here")}</option>
+              )}
+              <option value="next">{tr("Continue with the next topic")}</option>
+              <option value="flashcards">{tr("Flashcards")}</option>
+              <option value="practice">{tr("Practice bank")}</option>
+              <option value="quiet">{tr("Timer only")}</option>
             </select>
           </label>
           <button disabled={!valid} className="primary wide">
             <Play fill="currentColor" size={16} />
-            Start focus
+            {tr("Start focus")}
           </button>
         </form>
       ) : done ? (
         <div className="stack smallgap">
           <p>
-            {rest
-              ? "Break complete. Start another focus session when you’re ready."
-              : "You finished " +
-                t.work +
-                " minutes of focus. Take " +
-                t.rest +
-                " minutes to stretch and rest your eyes."}
+            {tr(
+              rest
+                ? "Break complete. Start another focus session when you’re ready."
+                : "You finished " +
+                    t.work +
+                    " minutes of focus. Take " +
+                    t.rest +
+                    " minutes to stretch and rest your eyes.",
+            )}
           </p>
           <button
             className="primary wide"
@@ -270,7 +290,7 @@ export function FocusDialog({
               close();
             }}
           >
-            {rest ? "Start another session" : "Start break"}
+            {tr(rest ? "Start another session" : "Start break")}
           </button>
           <button
             className="secondary wide"
@@ -279,18 +299,19 @@ export function FocusDialog({
               close();
             }}
           >
-            Finish
+            {tr("Finish")}
           </button>
         </div>
       ) : confirm ? (
         <div className="stack smallgap">
           <p>
-            Stop this timer? Only completed focus sessions count toward your
-            minutes.
+            {tr(
+              "Stop this timer? Only completed focus sessions count toward your minutes.",
+            )}
           </p>
           <div className="row">
             <button className="secondary" onClick={() => ask(false)}>
-              Keep timer
+              {tr("Keep timer")}
             </button>
             <button
               className="primary"
@@ -299,7 +320,7 @@ export function FocusDialog({
                 close();
               }}
             >
-              End timer
+              {tr("End timer")}
             </button>
           </div>
         </div>
@@ -308,11 +329,11 @@ export function FocusDialog({
           <div className="row">
             <button className="primary wide" onClick={pause}>
               {running ? <Pause size={16} /> : <Play size={16} />}
-              {running ? "Pause" : "Resume"}
+              {tr(running ? "Pause" : "Resume")}
             </button>
             <button className="secondary wide" onClick={() => ask(true)}>
               <Square size={16} />
-              Stop
+              {tr("Stop")}
             </button>
           </div>
           <button
@@ -323,14 +344,14 @@ export function FocusDialog({
             }}
           >
             {t.minimal ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            {t.minimal ? "Show navigation" : "Return to focus"}
+            {tr(t.minimal ? "Show navigation" : "Return to focus")}
           </button>
         </>
       )}
       <small className="row">
         <Timer size={15} />
-        {t.minutes} focused minutes · {t.sessions} completed{" "}
-        {t.sessions === 1 ? "session" : "sessions"}
+        {t.minutes} {tr("focused minutes ·")} {t.sessions} {tr("completed")}{" "}
+        {tr(t.sessions === 1 ? "session" : "sessions")}
       </small>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { useState, useEffect } from "react";
 import { ArrowRight, RotateCcw, SquareStack } from "lucide-react";
 import { cards, units, unitName, cardById } from "@/content";
@@ -14,6 +15,7 @@ export function Flashcards({
   difficult: boolean;
   mission: boolean;
 }) {
+  const tr = useText();
   const { s, now, update, notice } = useStudy();
   const [scope, change] = useState(units.some((u) => u.id === uid) ? uid : 0),
     [mode, choose] = useState(
@@ -114,12 +116,12 @@ export function Flashcards({
   return (
     <div className="runner stack">
       <Heading
-        title="Active recall"
-        sub="Answer from memory, then rate how easily you recalled it."
+        title={tr("Active recall")}
+        sub={tr("Answer from memory, then rate how easily you recalled it.")}
       />
       <div className="row wrap filters">
         <label>
-          Deck
+          {tr("Deck")}
           <select
             value={scope}
             onChange={(e) => {
@@ -127,16 +129,16 @@ export function Flashcards({
               reset();
             }}
           >
-            <option value={0}>All lectures</option>
+            <option value={0}>{tr("All lectures")}</option>
             {units.map((u) => (
               <option key={u.id} value={u.id}>
-                {unitName(u.id)} · {u.title}
+                {tr(unitName(u.id))} · {tr(u.title)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Review
+          {tr("Review")}
           <select
             value={mode}
             onChange={(e) => {
@@ -150,22 +152,29 @@ export function Flashcards({
               "All cards",
               ...(mission ? ["Daily mission"] : []),
             ].map((k) => (
-              <option key={k}>{k}</option>
+              <option key={k} value={k}>
+                {tr(k)}
+              </option>
             ))}
           </select>
         </label>
       </div>
       <div className="row spread">
         <small>
-          {done} / {pool.length} cards studied
+          {done} / {pool.length} {tr("cards studied")}
         </small>
         <small>
-          {mode === "Daily mission"
-            ? Math.min(seen.length, 5) + " / 5 today"
-            : ready.length + " ready · " + count + " ratings this visit"}
+          {tr(
+            mode === "Daily mission"
+              ? Math.min(seen.length, 5) + " / 5 today"
+              : ready.length + " ready · " + count + " ratings this visit",
+          )}
         </small>
       </div>
-      <ProgressBar value={(100 * done) / pool.length} label="Cards studied" />
+      <ProgressBar
+        value={(100 * done) / pool.length}
+        label={tr("Cards studied")}
+      />
       {c ? (
         <>
           <div className="panel flash pad stack" key={c.id}>
@@ -174,9 +183,9 @@ export function Flashcards({
               <Save id={c.id} />
             </div>
             <div className="flashface" key={String(back)} aria-live="polite">
-              <small>{back ? "Answer" : c.title}</small>
-              <h2>{back ? c.back : c.front}</h2>
-              {back && <p>{c.detail}</p>}
+              <small>{tr(back ? "Answer" : c.title)}</small>
+              <h2>{tr(back ? c.back : c.front)}</h2>
+              {back && <p>{tr(c.detail)}</p>}
             </div>
             {!back ? (
               <button
@@ -186,15 +195,15 @@ export function Flashcards({
                   flip(true);
                 }}
               >
-                Reveal answer <ArrowRight size={17} />
+                {tr("Reveal answer")} <ArrowRight size={17} />
               </button>
             ) : (
               <>
-                <b>How did it feel?</b>
+                <b>{tr("How did it feel?")}</b>
                 <div className="ratings">
                   {labels.map((r) => (
                     <button key={r} onClick={() => record(r, Date.now())}>
-                      {r}
+                      {tr(r)}
                       <small>{interval(r)}</small>
                     </button>
                   ))}
@@ -203,15 +212,18 @@ export function Flashcards({
             )}
           </div>
           <small className="shortcuts">
-            Space reveals the card. Rate it with 1 for Again, 2 for Hard, 3 for
-            Good or 4 for Easy.
+            {tr(
+              "Space reveals the card. Rate it with 1 for Again, 2 for Hard, 3 for Good or 4 for Easy.",
+            )}
           </small>
           <div className="row spread">
-            <More to={"lectures/" + c.unit + "/" + c.index}>Open topic</More>
+            <More to={"lectures/" + c.unit + "/" + c.index}>
+              {tr("Open topic")}
+            </More>
             {back && (
               <button className="textlink" onClick={() => flip(false)}>
                 <RotateCcw size={16} />
-                See prompt
+                {tr("See prompt")}
               </button>
             )}
           </div>
@@ -220,22 +232,26 @@ export function Flashcards({
         <div className="empty panel">
           <SquareStack size={34} />
           <h3>
-            {mode === "Daily mission" && seen.length >= 5
-              ? "Mission complete"
-              : mode === "Difficult" && !count
-                ? "No difficult cards"
-                : mode === "Ready to study"
-                  ? "All caught up"
-                  : "Deck complete"}
+            {tr(
+              mode === "Daily mission" && seen.length >= 5
+                ? "Mission complete"
+                : mode === "Difficult" && !count
+                  ? "No difficult cards"
+                  : mode === "Ready to study"
+                    ? "All caught up"
+                    : "Deck complete",
+            )}
           </h3>
           <p>
-            {mode === "Daily mission"
-              ? "Choose another review mode or return to your dashboard."
-              : mode === "Ready to study"
-                ? "Next review " + new Date(soonest).toLocaleString("en-GB")
-                : mode === "Difficult"
-                  ? "Cards rated Again or Hard appear here."
-                  : "You have seen every card in this set."}
+            {tr(
+              mode === "Daily mission"
+                ? "Choose another review mode or return to your dashboard."
+                : mode === "Ready to study"
+                  ? "Next review " + new Date(soonest).toLocaleString("en-GB")
+                  : mode === "Difficult"
+                    ? "Cards rated Again or Hard appear here."
+                    : "You have seen every card in this set.",
+            )}
           </p>
           <button
             className="secondary"
@@ -244,7 +260,7 @@ export function Flashcards({
               reset();
             }}
           >
-            Study all cards
+            {tr("Study all cards")}
           </button>
         </div>
       )}

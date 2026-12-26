@@ -12,7 +12,7 @@ const report = [
   "",
   "The syllabus follows the nine supplied ECU files. Page numbers start at 1 for the first page of each PDF. The combined Lectures 5–6 PDF has no marked boundary between the two lectures. There is no Lecture 9 attachment.",
   "",
-  "Notes and questions use the lectures as evidence. Walkthroughs, simulated inputs, practice problems and revision priorities are study aids. They do not predict exam content.",
+  "Each lecture group includes practice on related topics. Seven supplementary questions have no matching page in the supplied decks and are labeled accordingly. The 40 drawing prompts use simplified diagrams to practice the concepts. These are study aids and do not predict exam content.",
   "",
   "## Course map",
   "",

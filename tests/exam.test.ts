@@ -4,7 +4,14 @@ import { questions, units, questionById } from "../content";
 import { cases, bitDrills } from "../content/coding-drills";
 import { workedCode } from "../content/hamming";
 import { isHamming, includesQuestion } from "../content/priorities";
-import { correct, manual, examSample, makeSession, finish } from "../src/study";
+import {
+  examGrade,
+  correct,
+  manual,
+  examSample,
+  makeSession,
+  finish,
+} from "../src/study";
 
 test("All 3,328 received words match independent parity groups and data extraction", () => {
   const groups = [
@@ -65,20 +72,21 @@ test("Essay criteria, comparison tables and overlapping topic totals", () => {
     const essays = questions.filter(
       (q) => q.unit === unit.id && q.kind === "Essay",
     );
-    assert.equal(essays.length, 2);
+    assert.equal(essays.filter((q) => q.id.startsWith("q")).length, 2);
+    assert.ok(essays.some((q) => q.figure));
     for (const q of essays) {
       assert.ok(manual(q));
       assert.ok(q.criteria!.length >= 3);
-      assert.ok(q.answer.length > 150);
+      assert.ok(q.answer.length > (q.figure ? 85 : 150));
     }
   }
   for (const q of questions.filter((q) => q.kind === "Comparison"))
     assert.equal(q.contrast!.rows.length, q.criteria!.length);
-  assert.equal(questions.filter(isHamming).length, 33);
-  assert.equal(questions.filter((q) => q.kind === "Comparison").length, 33);
+  assert.equal(questions.filter(isHamming).length, 37);
+  assert.equal(questions.filter((q) => q.kind === "Comparison").length, 35);
   assert.equal(
     questions.filter((q) => q.kind === "Multiple choice").length,
-    63,
+    93,
   );
   assert.equal(questionById("q8-14").answer, "0110");
 });
@@ -108,4 +116,10 @@ test("Mixed mock pool honors the selected lectures and has no duplicates", () =>
       Math.min(20, selected.filter((q) => includesQuestion(q, "exam")).length),
     );
   }
+});
+test("Mocks scale evenly to 40, with pass and Good thresholds", () => {
+  assert.equal(examGrade(5, 20).pass, false);
+  assert.equal(examGrade(6, 20).pass, true);
+  assert.equal(examGrade(13, 20).good, false);
+  assert.deepEqual(examGrade(14, 20), { mark: 28, pass: true, good: true });
 });

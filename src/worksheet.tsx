@@ -1,9 +1,12 @@
+import { useText } from "@/src/locale";
 import { useState, Fragment } from "react";
 import { ArrowRight, Shuffle } from "lucide-react";
 import { workedCode } from "@/content/hamming";
+import { normalizeDigits } from "./study";
 import { Action, Source } from "./context";
 
 export function Worksheet() {
+  const tr = useText();
   const [mode, setMode] = useState<"decode" | "encode">("decode");
   const [exercise, setExercise] = useState({ data: "00111001", flip: 6 });
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -23,7 +26,8 @@ export function Worksheet() {
         ["Check bits C8 C4 C2 C1", w.checks],
         ["Encoded word", w.clean],
       ];
-  const input = (k: string) => (fields[k] ?? "").replace(/\s/g, "");
+  const input = (k: string) =>
+    normalizeDigits(fields[k] ?? "").replace(/\s/g, "");
   const right = prompts.filter(([k, a]) => input(k) === a).length;
   function reset() {
     mark(false);
@@ -41,7 +45,7 @@ export function Worksheet() {
   return (
     <div className="stack hamming-work">
       <Source id={8} p="29-33" />
-      <h2>Hamming worksheet</h2>
+      <h2>{tr("Hamming worksheet")}</h2>
       <div className="row wrap">
         {(["decode", "encode"] as const).map((m, i) => (
           <button
@@ -53,21 +57,23 @@ export function Worksheet() {
               reset();
             }}
           >
-            {i ? "Encode" : "Detect & correct"}
+            {tr(i ? "Encode" : "Detect & correct")}
           </button>
         ))}
       </div>
       <div className="step-code stack smallgap">
         <b>
-          {decode ? "Received word · positions 12 to 1" : "Data · D8 to D1"}
+          {tr(decode ? "Received word · positions 12 to 1" : "Data · D8 to D1")}
         </b>
         <div className="code-case">{decode ? w.word : w.data}</div>
         <p>
-          Use even parity with D1 at the right of the data.{" "}
-          {decode
-            ? "Assume at most one error. Enter the position in decimal."
-            : "Write the stored word from position 12 to 1."}{" "}
-          Keep leading zeros in binary fields.
+          {tr("Use even parity with D1 at the right of the data.")}{" "}
+          {tr(
+            decode
+              ? "Assume at most one error. Enter the position in decimal."
+              : "Write the stored word from position 12 to 1.",
+          )}{" "}
+          {tr("Keep leading zeros in binary fields.")}
         </p>
       </div>
       <form
@@ -80,16 +86,16 @@ export function Worksheet() {
         <div className="word-entry">
           {prompts.map(([label, answer]) => (
             <label key={label}>
-              {label}
+              {tr(label)}
               <input
                 type="text"
                 autoComplete="off"
                 inputMode="numeric"
-                placeholder={
+                placeholder={tr(
                   label.startsWith("Error")
                     ? "0 to 12"
-                    : answer.length + " bits"
-                }
+                    : answer.length + " bits",
+                )}
                 maxLength={25}
                 value={fields[label] ?? ""}
                 onChange={(e) => {
@@ -104,7 +110,9 @@ export function Worksheet() {
                       input(label) === answer ? "var(--good)" : "var(--bad)",
                   }}
                 >
-                  {input(label) === answer ? "Correct" : "Expected " + answer}
+                  {tr(
+                    input(label) === answer ? "Correct" : "Expected " + answer,
+                  )}
                 </span>
               )}
             </label>
@@ -112,13 +120,15 @@ export function Worksheet() {
         </div>
         <div className="row wrap">
           <button className="primary" type="submit">
-            {prompts.some(([k]) => input(k))
-              ? "Check my work"
-              : "Show solution"}
+            {tr(
+              prompts.some(([k]) => input(k))
+                ? "Check my work"
+                : "Show solution",
+            )}
           </button>
           <button className="secondary" type="button" onClick={fresh}>
             <Shuffle size={17} />
-            New word
+            {tr("New word")}
           </button>
           <button
             className="textlink"
@@ -128,28 +138,31 @@ export function Worksheet() {
               reset();
             }}
           >
-            Lecture example
+            {tr("Lecture example")}
           </button>
         </div>
       </form>
       {checked && (
         <div className="stack">
           <h3 role="status">
-            {right} of {prompts.length} steps correct
+            {right} {tr("of")} {prompts.length} {tr("steps correct")}
           </h3>
           <p>
-            Reserve positions 1, 2, 4 and 8. For each check, XOR the data at the
-            listed positions. A data position belongs to a group when its binary
-            index includes that check’s bit.
+            {tr(
+              "Reserve positions 1, 2, 4 and 8. For each check, XOR the data at the listed positions. A data position belongs to a group when its binary index includes that check’s bit.",
+            )}
           </p>
           <div className="parity-grid">
-            <b>Check</b>
-            <b>Positions</b>
-            <b>Data XOR</b>
-            <b>Result</b>
+            <b>{tr("Check")}</b>
+            <b>{tr("Positions")}</b>
+            <b>{tr("Data XOR")}</b>
+            <b>{tr("Result")}</b>
             {w.rows.map((row) => (
               <Fragment key={row.check}>
-                <span>C{row.check}</span>
+                <span>
+                  {tr("C")}
+                  {row.check}
+                </span>
                 <span>{row.places.join(", ")}</span>
                 <span>{row.values.join(" ⊕ ")}</span>
                 <span>{row.result}</span>
@@ -158,31 +171,37 @@ export function Worksheet() {
           </div>
           {decode ? (
             <p>
-              Received checks {w.stored} ⊕ recomputed checks {w.recomputed} ={" "}
-              <b>{w.syndrome}</b>.{" "}
-              {w.error
-                ? "Flip position " + w.error + " (" + w.label + ")."
-                : "No error detected. Leave the word unchanged."}{" "}
-              The corrected block is <b>{w.clean}</b>. Removing the checks
-              leaves <b>{w.data}</b>.
+              {tr("Received checks")} {w.stored}
+              {tr("⊕ recomputed checks")} {w.recomputed} = <b>{w.syndrome}</b>.{" "}
+              {tr(
+                w.error
+                  ? "Flip position " + w.error + " (" + w.label + ")."
+                  : "No error detected. Leave the word unchanged.",
+              )}{" "}
+              {tr("The corrected block is")} <b>{w.clean}</b>
+              {tr(". Removing the checks leaves")} <b>{w.data}</b>.
             </p>
           ) : (
             <p>
-              Insert <b>{w.checks}</b> at positions 8, 4, 2 and 1 respectively.
-              Fill the remaining positions with data to get <b>{w.clean}</b>.
+              {tr("Insert")} <b>{w.checks}</b>{" "}
+              {tr(
+                "at positions 8, 4, 2 and 1 respectively. Fill the remaining positions with data to get",
+              )}{" "}
+              <b>{w.clean}</b>.
             </p>
           )}
           <button className="secondary" onClick={reset}>
-            Try this word again
+            {tr("Try this word again")}
           </button>
         </div>
       )}
       <small>
-        This worksheet is for extra practice. Use the question bank to earn XP
-        and track mastery.
+        {tr(
+          "This worksheet is for extra practice. Use the question bank to earn XP and track mastery.",
+        )}
       </small>
       <Action to="practice/hamming" className="textlink">
-        Hamming questions <ArrowRight size={16} />
+        {tr("Hamming questions")} <ArrowRight size={16} />
       </Action>
     </div>
   );

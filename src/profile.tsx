@@ -1,3 +1,4 @@
+import { useText } from "@/src/locale";
 import { useState } from "react";
 import {
   Award,
@@ -16,28 +17,52 @@ import { useStudy, Dialog, ProgressBar, More } from "./context";
 import { levels, badges, rank, type Reward } from "./rewards";
 import { Byte } from "./byte";
 import { Fire, Bolt } from "./icons";
+import { skins } from "./music";
 
 export function BadgeGrid() {
-  const { s } = useStudy();
+  const tr = useText();
+  const { s, update } = useStudy();
   const icons = [Sparkles, BookMarked, RotateCcw, ShieldCheck, Trophy, Award];
   return (
     <div className="badge-grid">
       {badges(s).map(({ title, detail, done }, i) => {
         const Icon = icons[i];
         return (
-          <div key={title} className={"badge-item" + (done ? " unlocked" : "")}>
-            <span>
-              <Icon size={20} />
-            </span>
-            <div>
-              <strong>{title}</strong>
-              <small>{detail}</small>
+          <div key={title} className="badge-prize">
+            <div className={"badge-item" + (done ? " unlocked" : "")}>
+              <span>
+                <Icon size={20} />
+              </span>
+              <div>
+                <strong>{tr(title)}</strong>
+                <small>{tr(detail)}</small>
+              </div>
+              {done ? (
+                <Check size={17} aria-label={tr("Earned")} />
+              ) : (
+                <span className="sr-only">{tr("Not earned yet")}</span>
+              )}
             </div>
-            {done ? (
-              <Check size={17} aria-label="Earned" />
-            ) : (
-              <span className="sr-only">Not earned yet</span>
-            )}
+            <button
+              className="skin-choice"
+              disabled={!done}
+              aria-pressed={s.skin === i + 1}
+              onClick={() =>
+                update((v) => ({ ...v, skin: v.skin === i + 1 ? 0 : i + 1 }))
+              }
+            >
+              <span style={{ filter: skins[i + 1].filter }}>
+                <Byte />
+              </span>
+              {tr(skins[i + 1].name)} ·{" "}
+              {tr(
+                done
+                  ? s.skin === i + 1
+                    ? "Restore original"
+                    : "Equip"
+                  : "Locked",
+              )}
+            </button>
           </div>
         );
       })}
@@ -46,6 +71,7 @@ export function BadgeGrid() {
 }
 
 export function MemberBar() {
+  const tr = useText();
   const { s, profile, now } = useStudy();
   const days = now ? streak(s.days, now) : 0;
   const initials = s.name
@@ -60,14 +86,14 @@ export function MemberBar() {
       <button
         className="activity-btn"
         onClick={profile}
-        title="View streak and XP"
+        title={tr("View streak and XP")}
       >
-        <span title="Study streak">
+        <span title={tr("Study streak")}>
           <Fire />
           {days}
-          <span className="day-unit"> {days === 1 ? "day" : "days"}</span>
+          <span className="day-unit"> {tr(days === 1 ? "day" : "days")}</span>
         </span>
-        <span title="Experience points">
+        <span title={tr("Experience points")}>
           <Bolt />
           {rank(s.journey).total.toLocaleString()} XP
         </span>
@@ -75,10 +101,12 @@ export function MemberBar() {
       <button
         className="avatar"
         onClick={profile}
-        aria-label={
-          initials ? initials + " · Personalize profile" : "Personalize profile"
-        }
-        title="Personalize profile"
+        aria-label={tr(
+          initials
+            ? initials + " · Personalize profile"
+            : "Personalize profile",
+        )}
+        title={tr("Personalize profile")}
       >
         {initials || <Byte />}
       </button>
@@ -86,6 +114,7 @@ export function MemberBar() {
   );
 }
 export function LevelCard() {
+  const tr = useText();
   const { s, profile } = useStudy(),
     r = rank(s.journey);
   return (
@@ -95,28 +124,31 @@ export function LevelCard() {
           <Star size={16} fill="currentColor" />
         </span>
         <span>
-          <small>Level {r.level}</small>
-          <strong>{r.title}</strong>
+          <small>
+            {tr("Level")} {r.level}
+          </small>
+          <strong>{tr(r.title)}</strong>
         </span>
         <ChevronRight className="chev" size={16} />
       </span>
-      <ProgressBar value={r.pct} label="Level progress" />
+      <ProgressBar value={r.pct} label={tr("Level progress")} />
       <small>
         {r.total.toLocaleString()}
-        {r.next ? " / " + r.next.min.toLocaleString() : ""} XP
+        {tr(r.next ? " / " + r.next.min.toLocaleString() : "")} XP
       </small>
     </button>
   );
 }
 
 export function Profile({ close }: { close: () => void }) {
+  const tr = useText();
   const { s, update, now, notice } = useStudy(),
     r = rank(s.journey);
   const [name, edit] = useState(s.name);
   const days = streak(s.days, now);
   const current = cairoDay(now);
   return (
-    <Dialog name="Study profile" close={close} style="profile">
+    <Dialog name={tr("Study profile")} close={close} style="profile">
       <form
         className="edit-name"
         onSubmit={(e) => {
@@ -127,9 +159,9 @@ export function Profile({ close }: { close: () => void }) {
         }}
       >
         <label>
-          Display name <small>· Optional</small>
+          {tr("Display name")} <small>{tr("· Optional")}</small>
           <input
-            placeholder="Your first name"
+            placeholder={tr("Your first name")}
             autoComplete="off"
             maxLength={24}
             value={name}
@@ -137,17 +169,19 @@ export function Profile({ close }: { close: () => void }) {
           />
         </label>
         <button className="primary" type="submit">
-          Save
+          {tr("Save")}
         </button>
       </form>
       <small>
-        Your profile stays in this browser. It’s included in your progress
-        backup.
+        {tr(
+          "Your profile stays in this browser. It’s included in your progress backup.",
+        )}
       </small>
       <div className="week">
         <strong className="row">
           <Fire />
-          {days}-day streak
+          {days}
+          {tr("-day streak")}
         </strong>
         <div className="days">
           {Array.from({ length: 7 }, (_, i) => {
@@ -156,18 +190,20 @@ export function Profile({ close }: { close: () => void }) {
             return (
               <div key={day} className={studied ? "studied" : ""}>
                 <small>
-                  {i === 6
-                    ? "Today"
-                    : new Date(day * 86400000).toLocaleDateString("en-GB", {
-                        weekday: "short",
-                        timeZone: "UTC",
-                      })}
+                  {tr(
+                    i === 6
+                      ? "Today"
+                      : new Date(day * 86400000).toLocaleDateString("en-GB", {
+                          weekday: "short",
+                          timeZone: "UTC",
+                        }),
+                  )}
                 </small>
                 <span>
                   {studied ? (
-                    <Check size={15} aria-label="Studied" />
+                    <Check size={15} aria-label={tr("Studied")} />
                   ) : (
-                    <span aria-label="No activity">–</span>
+                    <span aria-label={tr("No activity")}>–</span>
                   )}
                 </span>
               </div>
@@ -175,55 +211,58 @@ export function Profile({ close }: { close: () => void }) {
           })}
         </div>
         <small>
-          Read a topic, rate a card or submit an answer to count a day. Days
-          reset at midnight in Cairo.
+          {tr(
+            "Read a topic, rate a card or submit an answer to count a day. Days reset at midnight in Cairo.",
+          )}
         </small>
       </div>
       <div className="stack smallgap">
         <div className="row spread">
           <strong>
-            Level {r.level} · {r.title}
+            {tr("Level")} {r.level} · {tr(r.title)}
           </strong>
           <b className="row">
             <Bolt />
             {r.total} XP
           </b>
         </div>
-        <ProgressBar value={r.pct} label="Level progress" />
+        <ProgressBar value={r.pct} label={tr("Level progress")} />
         <small>
-          {r.next
-            ? r.next.min - r.total + " XP until " + r.next.title
-            : "You reached the highest level."}
+          {tr(
+            r.next
+              ? r.next.min - r.total + " XP until " + r.next.title
+              : "You reached the highest level.",
+          )}
         </small>
         <details>
-          <summary>How to earn XP</summary>
+          <summary>{tr("How to earn XP")}</summary>
           <p>
-            Earn 10 XP for each new topic and 5 for each new card. A question
-            earns 2 XP for the first answer and 8 for the first correct
-            response. Skips and blanks earn nothing.
+            {tr(
+              "Earn 10 XP for each new topic and 5 for each new card. A question earns 2 XP for the first answer and 8 for the first correct response. Skips and blanks earn nothing.",
+            )}
           </p>
           <p>
-            Each daily mission adds its displayed bonus once, even if you’ve
-            studied those items before. Rate different cards and try different
-            questions. In mock exams, credit is added after all grading is
-            complete.
+            {tr(
+              "Each daily mission adds its displayed bonus once, even if you’ve studied those items before. Rate different cards and try different questions. In mock exams, credit is added after all grading is complete.",
+            )}
           </p>
           {levels.map((l, i) => (
             <div className="row spread level-row" key={l.title}>
               <span>
-                {i + 1} · {l.title}
+                {i + 1} · {tr(l.title)}
               </span>
               <b>{l.min} XP</b>
             </div>
           ))}
         </details>
       </div>
-      <More to="path">View achievements</More>
+      <More to="path">{tr("View achievements")}</More>
     </Dialog>
   );
 }
 
 export function Celebration({ event }: { event: Reward }) {
+  const tr = useText();
   return (
     <div role="status" className={"prize" + (event.big ? " major" : "")}>
       {event.big ? (
@@ -239,8 +278,8 @@ export function Celebration({ event }: { event: Reward }) {
         <Zap size={18} fill="currentColor" />
       )}
       <div>
-        <b>{event.title}</b>
-        {event.detail && <small>{event.detail}</small>}
+        <b>{tr(event.title)}</b>
+        {event.detail && <small>{tr(event.detail)}</small>}
       </div>
       {event.amount > 0 && <strong>+{event.amount} XP</strong>}
     </div>
